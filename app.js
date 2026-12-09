@@ -4,6 +4,7 @@
 'use strict';
 
 const CFG = Object.assign({ APP_NAME: 'RackScan', GYM_NAME: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_URL: '', DEMO_PIN: '1234' }, window.RACKSCAN_CONFIG || {});
+const SKETCH = window.RACKSCAN_SKETCHES || null; // machine drawings (sketches.js)
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const SAMPLE = window.RACKSCAN_SAMPLE;
 const app = document.getElementById('app');
@@ -559,9 +560,13 @@ function viewMachine(id) {
   if (!m) return `${head}<main class="wrap"><section class="plate"><h1>${T('unknownMachine')}</h1><p class="muted">${T('unknownSub')}</p><a class="btn" href="#home">${I.back}${T('backHome')}</a></section></main>`;
   const room = roomById(m.room_id), st = machineState(id);
   const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, n = sc.likes + sc.dislikes;
+  const svg = SKETCH ? SKETCH.svgFor(m) : '';
+  const hero = svg
+    ? `<div class="mhero${heroAnim ? ' scan' : ''}${st === 'down' ? ' down' : ''}" aria-hidden="true">${svg}<i class="vf"></i>${st === 'down' ? `<div class="tape">${Array(5).fill(T('mst_down')).join(' &nbsp;·&nbsp; ')}</div>` : ''}</div>`
+    : st === 'down' ? '<div class="hazard" aria-hidden="true"></div>' : '';
   return `${head}<main class="wrap">
-    <section class="plate">
-      ${st === 'down' ? '<div class="hazard" aria-hidden="true"></div>' : ''}
+    <section class="plate${svg ? ' has-hero' : ''}">
+      ${hero}
       <div class="plate-top"><span class="code">${esc(id.toUpperCase())}</span><span>${esc(room ? room.name : '')}${room ? ' · ' : ''}${T('cat_' + m.category)}</span></div>
       <h1>${esc(m.name)}</h1>
       ${mChip(st)}
@@ -873,6 +878,7 @@ function route() {
   return { view: 'home', key: 'home' };
 }
 let lastKey = '';
+let heroAnim = false; // play the scan reveal only when the machine page is first opened, not on data refreshes
 function keepInputs(fn) {
   const vals = {};
   app.querySelectorAll('input[id],textarea[id],select[id]').forEach((el) => { vals[el.id] = el.value; });
@@ -885,6 +891,7 @@ function keepInputs(fn) {
 }
 function render() {
   const r = route();
+  heroAnim = !ui.boot && r.key !== lastKey;
   const html = ui.boot ? viewBoot() : r.view === 'machine' ? viewMachine(r.id) : r.view === 'admin' ? viewAdmin(r.tab) : r.view === 'qr' ? viewQrSheet() : viewHome();
   if (r.key === lastKey) keepInputs(() => { app.innerHTML = html; });
   else { app.innerHTML = html; window.scrollTo(0, 0); }
