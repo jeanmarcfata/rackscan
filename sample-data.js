@@ -131,5 +131,19 @@
     return out;
   }
 
-  root.RACKSCAN_SAMPLE = { rooms, machines, openReports, fixedReports, suggestions, sugId, rng, quickFixes, H, D };
+  // Floor plans of the sample rooms (metres): size, door (x on the south wall), glass wall side,
+  // fixed zones [x, y, width, depth, label], and where each machine stands [x, y, rotation 0|90].
+  const plans = {
+    muscu: { w: 25, l: 16.8, door: 2, glass: 'E', zones: [[15, 0.8, 9.2, 8, T('Haltères', 'Dumbbells')], [15, 10, 9.2, 6, T('Étirements', 'Stretching')]] },
+    cardio: { w: 15, l: 12, door: 12, glass: 'N', zones: [[10.2, 7.7, 4, 3.5, T('Surface libre', 'Free space')]] },
+    fonctionnel: { w: 15, l: 10, door: 12.5, zones: [[1, 3.2, 13, 4.8, T('Zone d’entraînement', 'Training floor')]] },
+  };
+  const positions = {
+    'sr-01': [1, 0.8, 0], 'sr-02': [3.8, 0.8, 0], 'bp-01': [6.6, 0.8, 0], 'sm-01': [9.4, 0.8, 0], 'cc-01': [0.8, 4, 90],
+    'lpd-01': [4, 5.5, 0], 'pd-01': [6.5, 5.5, 0], 'le-01': [9, 5.5, 0], 'lc-01': [11.5, 5.5, 0], 'lp-01': [4, 9.5, 0], 'hs-01': [7.5, 9.5, 0],
+    'tm-01': [1.5, 1, 90], 'tm-02': [3.2, 1, 90], 'tm-03': [4.9, 1, 90], 'el-01': [7, 1, 90], 'ab-01': [9.5, 1.4, 90], 'ro-01': [2, 6.5, 0],
+    'rig-01': [1, 0.8, 0], 'ski-01': [5.5, 0.8, 0], 'kb-01': [1, 8.6, 0],
+  };
+
+  root.RACKSCAN_SAMPLE = { rooms, machines, openReports, fixedReports, suggestions, sugId, rng, quickFixes, H, D, plans, positions };
 })(typeof window !== 'undefined' ? window : globalThis);

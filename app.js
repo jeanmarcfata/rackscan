@@ -79,7 +79,9 @@ const I18N = {
     f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
-    howTitle: 'How to use it', noMessage: 'No message', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
+    howTitle: 'How to use it', noMessage: 'No message', t_plan: 'Floor plan',
+    planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team.', planM_machines: 'Machines', planM_scans: 'QR scans (30 d)', planM_repairs: 'Breakdowns (12 mo)',
+    planRotate: 'Rotate 90°', planReset: 'Back to the original layout', planResetDone: 'Original layout restored.', planSwapped: 'Machines swapped.', planTips: 'Placement tips', planRoom: 'Room', planEdit: 'Edit', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
     sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
     publicReply: 'Public answer', replyPh: 'Visible to all members',
@@ -144,7 +146,9 @@ const I18N = {
     f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
-    howTitle: 'Comment l’utiliser', noMessage: 'Sans message', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
+    howTitle: 'Comment l’utiliser', noMessage: 'Sans message', t_plan: 'Plan',
+    planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe.', planM_machines: 'Machines', planM_scans: 'Scans QR (30 j)', planM_repairs: 'Pannes (12 mois)',
+    planRotate: 'Pivoter 90°', planReset: 'Revenir au plan d’origine', planResetDone: 'Plan d’origine rétabli.', planSwapped: 'Machines échangées.', planTips: 'Conseils de placement', planRoom: 'Salle', planEdit: 'Modifier', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
     sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
     publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
@@ -202,7 +206,10 @@ const I = {
   print: ic('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>'),
   copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
   back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), book: ic('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8M8 11h6"/>'),
-  shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
+  shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'),
+  users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
+  bolt: ic('<path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/>'), area: ic('<path d="M3 3h18v18H3zM3 10h8v11M11 10V3"/>'),
+  rotate: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'), alert: ic('<path d="M12 3.5l9 16.5H3z"/><path d="M12 10v4.5M12 17.2v.01"/>'), layers: ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
   out: ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'), alert: ic('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
 };
 const TYPE_IC = { broken: I.power, part: I.nut, dirty: I.drop, other: I.dots };
@@ -211,7 +218,7 @@ const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-
 /* ---------- data ---------- */
 const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
-  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false };
+  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false, planRoom: null, planMode: 'machines', planSel: null, planResetArm: false, dragging: false };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
 
 /* Demo mode: the same tables as the database, kept in localStorage */
@@ -247,6 +254,7 @@ function derive(st) {
   const cut = Date.now() - 30 * DAY;
   for (const s of st.scans) if (ms(s.created_at) >= cut) D.scans30[s.machine_id] = (D.scans30[s.machine_id] || 0) + 1;
   D.recentRatings = [...st.ratings].sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 15);
+  D.layout = { ...(st.layout || {}) };
 }
 const Demo = {
   KEY: 'rs-demo-v1', st: null, admin: false, state: 'demo',
@@ -293,6 +301,8 @@ const Demo = {
   async updateSuggestion(id, p) { this.patch(this.st.suggestions, id, p); },
   async updateRoom(id, p) { this.patch(this.st.rooms, id, p); },
   async addMachine(m) { if (this.st.machines.some((x) => x.id === m.id)) throw new Error(t('codeTaken')); this.st.machines.push(m); this.commit(); },
+  async moveMachines(list) { const l = this.st.layout || (this.st.layout = {}); for (const p of list) l[p.id] = { x: p.x, y: p.y, r: p.r }; this.commit(); },
+  async resetLayout(ids) { const l = this.st.layout || {}; for (const id of ids) delete l[id]; this.st.layout = l; this.commit(); },
   async reset() { this.st = seedDemo(); this.save(); derive(this.st); seen.reports = null; seen.sugs = null; },
 };
 
@@ -315,7 +325,7 @@ const Live = {
   async q(p) { const { data, error } = await p; if (error) throw new Error(error.message || 'Request failed'); return data; },
   async refresh() {
     const sb = this.sb;
-    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent] = await Promise.all([
+    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay] = await Promise.all([
       this.q(sb.from('rooms').select('*').order('name')),
       this.q(sb.from('machines').select('*').order('id')),
       this.q(sb.from('reports').select('*').order('created_at', { ascending: false }).limit(1000)),
@@ -326,9 +336,10 @@ const Live = {
       this.q(sb.from('votes').select('suggestion_id,value').eq('device_id', DEVICE)),
       this.q(sb.from('ratings').select('machine_id,value').eq('device_id', DEVICE)),
       this.q(sb.from('ratings').select('machine_id,value,created_at').order('created_at', { ascending: false }).limit(15)),
+      this.admin ? sb.from('machine_layout').select('machine_id,x,y,rot').then((r) => (r.error ? [] : r.data || []), () => []) : Promise.resolve([]),
     ]);
     lastSync = Date.now();
-    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent]);
+    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay]);
     if (sig === this.sig) return false;
     this.sig = sig;
     Object.assign(D, { rooms, machines, reports, suggestions, recentRatings: recent,
@@ -336,7 +347,8 @@ const Live = {
       mScore: Object.fromEntries(msc.map((x) => [x.machine_id, { likes: +x.likes || 0, dislikes: +x.dislikes || 0 }])),
       scans30: Object.fromEntries(sc.map((x) => [x.machine_id, +x.scans_30d || 0])),
       myVote: Object.fromEntries(myV.map((x) => [x.suggestion_id, x.value])),
-      myRating: Object.fromEntries(myR.map((x) => [x.machine_id, x.value])) });
+      myRating: Object.fromEntries(myR.map((x) => [x.machine_id, x.value])),
+      layout: Object.fromEntries(lay.map((x) => [x.machine_id, { x: +x.x, y: +x.y, r: +x.rot || 0 }])) });
     return true;
   },
   subscribe() {
@@ -380,6 +392,8 @@ const Live = {
   updateSuggestion(id, p) { return this.upd('suggestions', id, p); },
   updateRoom(id, p) { return this.upd('rooms', id, p); },
   async addMachine(m) { await this.q(this.sb.from('machines').insert(m)); },
+  async moveMachines(list) { await this.q(this.sb.from('machine_layout').upsert(list.map((p) => ({ machine_id: p.id, x: p.x, y: p.y, rot: p.r, updated_at: nowIso() })), { onConflict: 'machine_id' })); },
+  async resetLayout(ids) { if (ids.length) await this.q(this.sb.from('machine_layout').delete().in('machine_id', ids)); },
   async reset() { /* demo only */ },
 };
 const api = LIVE ? Live : Demo;
@@ -450,6 +464,212 @@ function stats() {
   const sugVotes = sugOpen.reduce((a, s) => { const x = D.sugScore[s.id] || { up: 0, down: 0 }; return a + x.up + x.down; }, 0);
   return { open, oldest, downIds, avgFix, cost12, fixes12: res12.length, byM, costRank, likes, dislikes,
     sat: likes + dislikes ? Math.round((100 * likes) / (likes + dislikes)) : null, sugOpen, sugVotes };
+}
+
+/* ---------- Floor plan: where machines stand, and where they could stand ---------- */
+// Footprint per machine type in metres (along the wall, depth), and the types that need their own 16 A circuit.
+const FOOT = { legpress: [2.3, 1.6], hacksquat: [2, 1.5], legext: [1.5, 1.2], legcurl: [1.6, 1.2], rack: [2.2, 1.5], smith: [2.2, 1.5], bench: [2.2, 1.6],
+  pulldown: [1.5, 1.3], cable: [3.6, 1.1], pecdeck: [1.5, 1.4], treadmill: [2.1, 0.9], elliptical: [2, 0.8], airbike: [1.3, 0.7], rower: [2.4, 0.6],
+  rig: [3.6, 1.4], skierg: [1, 1.4], kettlebell: [1.6, 0.5] };
+const POWERED = new Set(['treadmill']);
+const PS = 40, PAD = 1; // SVG units per metre, margin around the room in metres
+const r1 = (n) => Math.round(n * 10) / 10;
+function planGeo(room) {
+  const p = SAMPLE.plans && SAMPLE.plans[room.id];
+  if (p) return { w: p.w, l: p.l, door: p.door, glass: p.glass || '', zones: (p.zones || []).map(([x, y, w, d, n]) => ({ x, y, w, d, name: L(n) })) };
+  const a = Math.max(20, +room.area_m2 || 80), w = r1(Math.sqrt(a * 1.5));
+  return { w, l: r1(a / w), door: 1, glass: '', zones: [] };
+}
+const placeAt = (it, x, y, r) => { it.r = r === 90 ? 90 : 0; it.w = it.r ? it.fd : it.fw; it.d = it.r ? it.fw : it.fd; it.x = x; it.y = y; return it; };
+const hit = (a, b, gap = 0) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.d + gap && a.y + a.d + gap > b.y;
+const clampIn = (geo, it) => { it.x = r1(Math.min(Math.max(0, it.x), geo.w - it.w)); it.y = r1(Math.min(Math.max(0, it.y), geo.l - it.d)); return it; };
+function freeSpot(geo, items, it) {
+  const blocks = [...items, ...geo.zones];
+  for (let y = 0.6; y + it.d <= geo.l - 0.4; y += 0.5) for (let x = 0.6; x + it.w <= geo.w - 0.4; x += 0.5) {
+    if (!blocks.some((b) => hit({ x, y, w: it.w, d: it.d }, b, 0.5))) return { x, y };
+  }
+  return { x: 0.6, y: 0.6 };
+}
+// Machines of a room with their place: saved by staff, else the sample layout, else the first free spot.
+function planItems(room) {
+  const geo = planGeo(room), items = [], later = [];
+  for (const m of D.machines.filter((x) => x.room_id === room.id)) {
+    const key = SKETCH ? SKETCH.keyFor(m) : null, [fw, fd] = FOOT[key] || [1.5, 1.2];
+    const it = { m, key, fw, fd, x: 0, y: 0, w: fw, d: fd, r: 0 }, s = D.layout && D.layout[m.id], dft = SAMPLE.positions && SAMPLE.positions[m.id];
+    if (s) items.push(clampIn(geo, placeAt(it, +s.x, +s.y, +s.r)));
+    else if (dft) items.push(clampIn(geo, placeAt(it, dft[0], dft[1], dft[2])));
+    else later.push(it);
+  }
+  for (const it of later) { const p = freeSpot(geo, items, it); items.push(placeAt(it, p.x, p.y, 0)); }
+  return { geo, items };
+}
+const ctr = (it) => [it.x + it.w / 2, it.y + it.d / 2];
+const gapM = (a, b) => { const [ax, ay] = ctr(a), [bx, by] = ctr(b); return Math.hypot(ax - bx, ay - by); };
+const minGap = (list) => { let d = Infinity; for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) d = Math.min(d, gapM(list[i], list[j])); return d; };
+// The most scanned machines of the room, how close they stand, and the best single swap that spreads them out.
+function planCrowd(geo, items) {
+  const sc = (it) => D.scans30[it.m.id] || 0, movable = items.filter((it) => !POWERED.has(it.key)); // treadmills stay by their 16 A sockets
+  const peak = Math.max(0, ...movable.map(sc)), top = movable.filter((it) => sc(it) > 0 && sc(it) >= peak / 2).sort((a, b) => sc(b) - sc(a)).slice(0, 3);
+  if (top.length < 2) return null;
+  const d0 = minGap(top);
+  let best = null;
+  for (const a of top) for (const b of items) {
+    if (top.includes(b) || POWERED.has(b.key) || Math.abs(a.w - b.w) > 0.8 || Math.abs(a.d - b.d) > 0.8) continue;
+    const [ax, ay] = ctr(a), [bx, by] = ctr(b);
+    const a2 = clampIn(geo, { ...a, x: bx - a.w / 2, y: by - a.d / 2 }), b2 = clampIn(geo, { ...b, x: ax - b.w / 2, y: ay - b.d / 2 });
+    if (hit(a2, b2) || items.some((o) => o !== a && o !== b && (hit(a2, o) || hit(b2, o)))) continue;
+    const d1 = minGap(top.map((x) => (x === a ? a2 : x)));
+    if (d1 > d0 + 1 && (!best || d1 > best.d1)) best = { a, b, a2, b2, d1 };
+  }
+  return { top, d0, best };
+}
+const andList = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + (lang === 'fr' ? ' et ' : ' and ') + xs[xs.length - 1]);
+const pl = (n, one, many) => `${num(n)} ${(lang === 'fr' ? n <= 1 : n === 1) ? one : many}`;
+function planTips(room, geo, items) {
+  const fr = lang === 'fr', k = stats(), tips = [], nm = (it) => `<b>${esc(it.m.name)}</b>`, m1 = (d) => num(d, 1) + ' m';
+  const crowd = planCrowd(geo, items);
+  if (crowd && crowd.d0 < 4.5) {
+    const who = andList(crowd.top.map(nm)), b = crowd.best;
+    tips.push([I.users, fr ? 'Les machines stars sont collées' : 'Your busiest machines stand together',
+      (fr ? `${who}, parmi les plus scannées de la salle, ne sont qu’à ${m1(crowd.d0)} les unes des autres : aux heures de pointe, tout le monde attend au même endroit.`
+        : `${who}, among the most scanned in this room, are only ${m1(crowd.d0)} apart: at peak times everyone queues in the same spot.`)
+      + (b ? `<span class="tip-do">${fr ? `Échanger ${nm(b.a)} et ${nm(b.b)} les éloignerait à ${m1(b.d1)}.` : `Swapping ${nm(b.a)} and ${nm(b.b)} would put them ${m1(b.d1)} apart.`}</span>
+        <button type="button" class="btn btn-sm btn-primary" data-act="planSwap" data-a="${esc(b.a.m.id)}" data-b="${esc(b.b.m.id)}">${I.check}${fr ? 'Appliquer l’échange' : 'Apply the swap'}</button>` : ''), 'warn']);
+  }
+  const worst = items.map((it) => [it, k.byM[it.m.id]]).filter(([, c]) => c && c.n > 0).sort((x, y) => y[1].n - x[1].n || y[1].cost - x[1].cost)[0];
+  if (worst) tips.push([I.wrench, fr ? 'Celle qui casse le plus' : 'Breaks down most',
+    fr ? `${nm(worst[0])} : ${pl(worst[1].n, 'panne', 'pannes')} en 12 mois (${esc(chf(worst[1].cost))}).` : `${nm(worst[0])}: ${pl(worst[1].n, 'breakdown', 'breakdowns')} in 12 months (${esc(chf(worst[1].cost))}).`]);
+  const used = items.filter((it) => POWERED.has(it.key)).length, free = +room.power_free || 0;
+  if (used || room.power_free != null) {
+    const what = used ? (fr ? ['tapis de course', 'tapis de course'] : ['more treadmill', 'more treadmills']) : (fr ? ['machine électrique', 'machines électriques'] : ['powered machine', 'powered machines']);
+    tips.push([I.bolt, fr ? 'Prises 16 A' : '16 A circuits',
+      fr ? `${pl(used, 'machine branchée', 'machines branchées')} · ${pl(free, 'circuit libre', 'circuits libres')}. ${free ? `De quoi brancher ${pl(free, what[0], what[1])} de plus.` : `Plus de place pour ${used ? 'un tapis de course' : 'une machine électrique'}.`}`
+        : `${pl(used, 'machine plugged in', 'machines plugged in')} · ${pl(free, 'free circuit', 'free circuits')}. ${free ? `Room for ${pl(free, what[0], what[1])}.` : `No room for ${used ? 'another treadmill' : 'a powered machine'}.`}`]);
+  }
+  const ov = [];
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (hit(items[i], items[j], -0.05)) ov.push([items[i], items[j]]);
+  for (const [a, b] of ov.slice(0, 2)) tips.push([I.alert || I.x, fr ? 'Chevauchement' : 'Overlap', fr ? `${nm(a)} et ${nm(b)} se chevauchent sur le plan.` : `${nm(a)} and ${nm(b)} overlap on the plan.`, 'crit']);
+  const foot = items.reduce((a, it) => a + it.w * it.d, 0);
+  tips.push([I.area, fr ? 'Surface' : 'Floor space', fr ? `Machines : ${num(foot)} m² sur ${num(+room.area_m2 || geo.w * geo.l)} m². Surface libre déclarée : ${num(+room.free_m2 || 0)} m².`
+    : `Machines: ${num(foot)} m² of ${num(+room.area_m2 || geo.w * geo.l)} m². Declared free space: ${num(+room.free_m2 || 0)} m².`]);
+  return tips;
+}
+function planSvg(room, geo, items) {
+  const mode = ui.planMode, k = stats(), X = (v) => (PAD + v) * PS, W = (geo.w + 2 * PAD) * PS, H = (geo.l + 2 * PAD) * PS;
+  const val = (id) => (mode === 'scans' ? D.scans30[id] || 0 : mode === 'repairs' ? (k.byM[id] ? k.byM[id].n : 0) : 0);
+  const max = Math.max(1, ...items.map((it) => val(it.m.id))), bin = (v) => Math.min(4, Math.floor((v / max) * 5));
+  const open = new Set(openReps().map((r) => r.machine_id)), down = new Set(k.downIds), ov = new Set();
+  for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (hit(items[i], items[j], -0.05)) { ov.add(items[i].m.id); ov.add(items[j].m.id); }
+  const ts = W / 760, fit = (txt, room_, want) => Math.min(want, (room_ * 0.9) / (Math.max(3, txt.length) * 0.56));
+  let s = `<svg class="plan" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(room.name)}" style="--ts:${ts.toFixed(3)}"><defs><pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" style="fill:var(--bg)"/><rect width="3" height="12" style="fill:var(--line)"/></pattern></defs>`;
+  s += `<rect class="floor" x="${X(0)}" y="${X(0)}" width="${geo.w * PS}" height="${geo.l * PS}"/>`;
+  for (let i = 1; i < geo.w; i++) s += `<line class="${i % 5 ? 'g1' : 'g5'}" x1="${X(i)}" y1="${X(0)}" x2="${X(i)}" y2="${X(geo.l)}"/>`;
+  for (let i = 1; i < geo.l; i++) s += `<line class="${i % 5 ? 'g1' : 'g5'}" x1="${X(0)}" y1="${X(i)}" x2="${X(geo.w)}" y2="${X(i)}"/>`;
+  for (const z of geo.zones) s += `<rect class="zone" x="${X(z.x)}" y="${X(z.y)}" width="${z.w * PS}" height="${z.d * PS}" rx="8"/><text class="zl" style="font-size:${(13 * ts).toFixed(1)}px" x="${X(z.x + z.w / 2)}" y="${X(z.y + z.d / 2)}">${esc(z.name)}</text>`;
+  s += `<rect class="walls" x="${X(0)}" y="${X(0)}" width="${geo.w * PS}" height="${geo.l * PS}"/>`;
+  if (geo.glass) {
+    const g = { N: [0, 0, geo.w, 0], S: [0, geo.l, geo.w, geo.l], E: [geo.w, 0, geo.w, geo.l], W: [0, 0, 0, geo.l] }[geo.glass];
+    if (g) s += `<line class="glass" x1="${X(g[0])}" y1="${X(g[1])}" x2="${X(g[2])}" y2="${X(g[3])}"/><line class="glass2" x1="${X(g[0])}" y1="${X(g[1])}" x2="${X(g[2])}" y2="${X(g[3])}"/>`;
+  }
+  if (geo.door != null) {
+    const dx = X(geo.door), y = X(geo.l), dw = 1.1 * PS;
+    s += `<line class="doorgap" x1="${dx}" y1="${y}" x2="${dx + dw}" y2="${y}"/><path class="door" d="M${dx} ${y} V${y - dw} A${dw} ${dw} 0 0 1 ${dx + dw} ${y}"/>`;
+  }
+  s += `<text class="dim" style="font-size:${(12 * ts).toFixed(1)}px" x="${X(geo.w / 2)}" y="${X(0) - 9 * ts}">${num(geo.w, 1)} m</text><text class="dim" style="font-size:${(12 * ts).toFixed(1)}px" transform="translate(${X(0) - 9 * ts} ${X(geo.l / 2)}) rotate(-90)">${num(geo.l, 1)} m</text>`;
+  for (const it of items) {
+    const id = it.m.id, w = it.w * PS, h = it.d * PS, b = mode === 'machines' ? -1 : bin(val(id)), tall = it.d > it.w * 1.25;
+    const pic = mode === 'machines' && SKETCH && it.w >= 1.4 && it.d >= 1.0 ? SKETCH.svgFor(it.m) : '', st = down.has(id) ? 'down' : open.has(id) ? 'issue' : '';
+    const code = id.toUpperCase(), v = num(val(id)), long = tall ? h : w, short = tall ? w : h;
+    const fc = fit(code, long, 12.5 * ts), fv = fit(v, long, 17 * ts), two = b >= 0 && short >= (fc + fv) * 1.05;
+    const rot = (x, y) => (tall ? ` transform="translate(${x} ${y}) rotate(-90)" x="0" y="0"` : ` x="${x}" y="${y}"`);
+    const lab = b < 0 ? `<text style="font-size:${fc.toFixed(1)}px"${pic ? ` x="${w / 2}" y="${h - fc * 0.85}"` : rot(w / 2, h / 2)}>${esc(code)}</text>`
+      : two ? (tall ? `<text style="font-size:${fc.toFixed(1)}px" class="sub"${rot(w / 2 - fv * 0.55, h / 2)}>${esc(code)}</text><text style="font-size:${fv.toFixed(1)}px"${rot(w / 2 + fc * 0.6, h / 2)}>${v}</text>`
+        : `<text style="font-size:${fc.toFixed(1)}px" class="sub" x="${w / 2}" y="${h / 2 - fv * 0.55}">${esc(code)}</text><text style="font-size:${fv.toFixed(1)}px" x="${w / 2}" y="${h / 2 + fc * 0.6}">${v}</text>`)
+      : `<text style="font-size:${fv.toFixed(1)}px"${rot(w / 2, h / 2)}>${v}</text>`;
+    s += `<g class="pm${ui.planSel === id ? ' sel' : ''}${ov.has(id) ? ' ov' : ''}${b >= 0 ? ' hm' + b : ''}" id="pm-${esc(id)}" data-id="${esc(id)}" transform="translate(${X(it.x)} ${X(it.y)})" tabindex="0" role="button" aria-label="${esc(it.m.name)}${b >= 0 ? ' · ' + v : ''}">
+      <title>${esc(it.m.name)}${b >= 0 ? ' · ' + v : ''}</title><rect class="tile" width="${w}" height="${h}" rx="${(5 * ts).toFixed(1)}"/>
+      ${pic ? pic.replace('<svg class="sk"', `<svg class="sk" x="4" y="4" width="${w - 8}" height="${Math.max(10, h - fc * 1.7 - 4)}" preserveAspectRatio="xMidYMid meet"`) : ''}${lab}
+      ${st ? `<circle class="sdot ${st}" cx="${w - 6 * ts}" cy="${6 * ts}" r="${(4.5 * ts).toFixed(1)}"/>` : ''}</g>`;
+  }
+  return s + '</svg>';
+}
+function planSide(room, geo, items) {
+  const sel = items.find((it) => it.m.id === ui.planSel), k = stats();
+  let h = '';
+  if (sel) {
+    const m = sel.m, c = k.byM[m.id], sc = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = sc.likes + sc.dislikes, svg = SKETCH ? SKETCH.svgFor(m) : '';
+    h += `<section class="card plan-sel">${svg ? `<div class="tk-pic">${svg}<span class="code">${esc(m.id.toUpperCase())}</span></div>` : ''}
+      <h3>${esc(m.name)}</h3><div class="plan-chips">${mChip(machineState(m.id))}<span class="muted small">${num(sel.w, 1)} × ${num(sel.d, 1)} m</span></div>
+      <dl class="kv"><div><dt>${T('scans30')}</dt><dd>${num(D.scans30[m.id] || 0)}</dd></div><div><dt>${T('rating')}</dt><dd>${n ? Math.round((100 * sc.likes) / n) + (lang === 'fr' ? ' %' : '%') : '—'}</dd></div>
+      <div><dt>${T('repairs12')}</dt><dd>${c ? c.n : 0}</dd></div><div><dt>${T('cost12')}</dt><dd>${esc(chf(c ? c.cost : 0))}</dd></div></dl>
+      <div class="row"><button type="button" class="btn btn-sm" data-act="planRotate" data-id="${esc(m.id)}">${I.rotate}${T('planRotate')}</button><a class="btn btn-sm" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div></section>`;
+  } else h += `<section class="card plan-hint">${I.layers}<p>${T('planHint')}</p></section>`;
+  h += `<section class="card"><h2 class="plan-h">${T('planTips')}</h2><ul class="tips">${planTips(room, geo, items).map(([ic, title, body, cls]) => `<li class="${cls || ''}">${ic}<div><b>${title}</b><p>${body}</p></div></li>`).join('')}</ul></section>`;
+  const f = (v, u) => (v == null || v === '' ? '—' : num(+v, u === 'm' ? 1 : 0) + (u ? ' ' + u : ''));
+  h += `<section class="card"><div class="plan-h2"><h2 class="plan-h">${T('planRoom')}</h2><a class="small" href="#admin-rooms">${T('planEdit')}</a></div>
+    <dl class="kv"><div><dt>${T('area')}</dt><dd>${f(room.area_m2, 'm²')}</dd></div><div><dt>${T('freeArea')}</dt><dd>${f(room.free_m2, 'm²')}</dd></div>
+    <div><dt>${T('floorLoad')}</dt><dd>${f(room.floor_load, 'kg/m²')}</dd></div><div><dt>${T('power')}</dt><dd>${f(room.power_free, '')}</dd></div><div><dt>${T('ceiling')}</dt><dd>${f(room.ceiling_m, 'm')}</dd></div></dl>
+    ${room.notes ? `<p class="muted small">${esc(room.notes)}</p>` : ''}</section>`;
+  return h;
+}
+function viewPlan() {
+  if (!D.rooms.length) return `<div class="card"><p class="empty">${T('noReports')}</p></div>`;
+  const count = (r) => D.machines.filter((m) => m.room_id === r.id).length;
+  if (!D.rooms.some((r) => r.id === ui.planRoom)) ui.planRoom = [...D.rooms].sort((a, b) => count(b) - count(a))[0].id;
+  const room = roomById(ui.planRoom), { geo, items } = planItems(room), mode = ui.planMode, k = stats();
+  if (ui.planSel && !items.some((it) => it.m.id === ui.planSel)) ui.planSel = null;
+  const val = (id) => (mode === 'scans' ? D.scans30[id] || 0 : k.byM[id] ? k.byM[id].n : 0), max = Math.max(1, ...items.map((it) => val(it.m.id)));
+  return `<div class="plan-top"><div class="tabs" role="tablist" aria-label="${T('planRoom')}">${D.rooms.map((r) => `<button type="button" role="tab" aria-selected="${r.id === room.id}" data-act="planRoom" data-v="${esc(r.id)}">${esc(r.name)}<span class="count">${count(r)}</span></button>`).join('')}</div>
+    <div class="seg3" role="radiogroup">${['machines', 'scans', 'repairs'].map((m) => `<button type="button" role="radio" aria-checked="${mode === m}" data-act="planMode" data-v="${m}">${T('planM_' + m)}</button>`).join('')}</div></div>
+  <div class="plan-grid"><div><div class="plan-card">${planSvg(room, geo, items)}
+    ${mode === 'machines' ? `<p class="plan-key"><span><i class="sdot down"></i>${T('mst_down')}</span><span><i class="sdot issue"></i>${T('mst_issue')}</span></p>`
+      : `<div class="plan-key"><span>${T('planM_' + mode)}</span><span class="ramp">${[0, 1, 2, 3, 4].map((i) => `<i class="hm${i}"></i>`).join('')}</span><span class="muted">0 – ${num(max)}</span></div>`}</div>
+    <div class="row plan-foot"><button type="button" class="btn btn-sm" data-act="planReset">${I.rotate}${ui.planResetArm ? T('resetConfirm') : T('planReset')}</button></div></div>
+    <aside class="plan-side">${planSide(room, geo, items)}</aside></div>`;
+}
+async function planSave(list, okMsg) {
+  const prev = D.layout || {};
+  D.layout = { ...prev };
+  for (const p of list) D.layout[p.id] = { x: p.x, y: p.y, r: p.r };
+  render();
+  if (!(await adminDo(() => api.moveMachines(list), okMsg))) { D.layout = prev; render(); }
+}
+// Drag a machine on the plan (mouse, pen or finger); a click without moving just selects it.
+function planPointer(e) {
+  const g = e.target.closest && e.target.closest('svg.plan .pm');
+  if (!g || e.button > 0 || ui.busy) return;
+  const room = roomById(ui.planRoom), { geo, items } = planItems(room), it = items.find((x) => x.m.id === g.dataset.id), svg = g.ownerSVGElement;
+  if (!it || !svg) return;
+  e.preventDefault();
+  const inv = svg.getScreenCTM().inverse(), at = (ev) => new DOMPoint(ev.clientX, ev.clientY).matrixTransform(inv), p0 = at(e), d = { moved: false, x: it.x, y: it.y };
+  ui.dragging = true;
+  const move = (ev) => {
+    const p = at(ev);
+    if (!d.moved && Math.hypot(p.x - p0.x, p.y - p0.y) < 5) return;
+    d.moved = true;
+    d.x = r1(Math.min(Math.max(0, it.x + (p.x - p0.x) / PS), geo.w - it.w)); d.y = r1(Math.min(Math.max(0, it.y + (p.y - p0.y) / PS), geo.l - it.d));
+    g.setAttribute('transform', `translate(${(PAD + d.x) * PS} ${(PAD + d.y) * PS})`); g.classList.add('drag');
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+    ui.dragging = false; ui.planSel = it.m.id;
+    if (d.moved && (d.x !== it.x || d.y !== it.y)) planSave([{ id: it.m.id, x: d.x, y: d.y, r: it.r }]); else render();
+  };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+// Keyboard: Enter selects, arrows move by 10 cm (50 cm with Shift).
+function planKey(e) {
+  const g = e.target.closest && e.target.closest('svg.plan .pm');
+  if (!g) return;
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!dir && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  const { geo, items } = planItems(roomById(ui.planRoom)), it = items.find((x) => x.m.id === g.dataset.id);
+  if (!it) return;
+  ui.planSel = it.m.id;
+  if (!dir) { render(); return; }
+  const step = e.shiftKey ? 0.5 : 0.1, c = clampIn(geo, { ...it, x: it.x + dir[0] * step, y: it.y + dir[1] * step });
+  planSave([{ id: it.m.id, x: c.x, y: c.y, r: it.r }]);
 }
 
 /* ---------- QR codes ---------- */
@@ -651,12 +871,12 @@ function adminTop() {
     <button type="button" class="alink" data-act="logout" aria-label="${T('logout')}">${I.out}<span>${T('logout')}</span></button></header>`;
 }
 function adminTabs(tab) {
-  const tabs = [['overview', ''], ['reports', openReps().length], ['suggestions', D.suggestions.filter((s) => s.status === 'open').length], ['machines', D.machines.length], ['rooms', D.rooms.length]];
+  const tabs = [['overview', ''], ['reports', openReps().length], ['suggestions', D.suggestions.filter((s) => s.status === 'open').length], ['machines', D.machines.length], ['plan', ''], ['rooms', D.rooms.length]];
   return `<nav class="atabs" aria-label="${T('pageAdmin')}">${tabs.map(([k, n]) => `<a href="#admin${k === 'overview' ? '' : '-' + k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="page"' : ''}>${T('t_' + k)}${n !== '' ? `<span class="count">${n}</span>` : ''}</a>`).join('')}</nav>`;
 }
 function viewAdmin(tab) {
   if (!api.admin) return viewLogin();
-  const body = tab === 'reports' ? viewReports() : tab === 'suggestions' ? viewSugAdmin() : tab === 'machines' ? viewMachinesAdmin() : tab === 'rooms' ? viewRooms() : viewOverview();
+  const body = tab === 'reports' ? viewReports() : tab === 'suggestions' ? viewSugAdmin() : tab === 'machines' ? viewMachinesAdmin() : tab === 'plan' ? viewPlan() : tab === 'rooms' ? viewRooms() : viewOverview();
   return `${adminTop()}<main class="dash">${adminTabs(tab)}${body}</main>${modalHtml()}`;
 }
 const tile = (lab, val, sub, cls = '') => `<div class="tile ${cls}"><span class="lab">${esc(lab)}</span><span class="val">${esc(val)}</span><span class="sub">${esc(sub)}</span></div>`;
@@ -927,6 +1147,7 @@ function keepInputs(fn) {
   if (aid) { const el = document.getElementById(aid); if (el) { try { el.focus({ preventScroll: true }); if (s0 != null && el.setSelectionRange) el.setSelectionRange(s0, s1); } catch (e) { /* ignore */ } } }
 }
 function render() {
+  if (ui.dragging) return; // a machine is being dragged on the floor plan: draw again when it is dropped
   const r = route();
   heroAnim = !ui.boot && r.key !== lastKey;
   if (r.key !== lastKey) ui.howOpen = false;
@@ -1018,6 +1239,27 @@ const ACT = {
   sugEdit: (el) => { const sg = D.suggestions.find((x) => x.id === el.dataset.id); ui.sugEdit = el.dataset.id; ui.sugEditStatus = sg ? sg.status : 'open'; render(); focusLater('#sa-rp-' + el.dataset.id); },
   sugCancel: () => { ui.sugEdit = null; render(); },
   toggleHow: () => { ui.howOpen = !ui.howOpen; render(); },
+  planRoom: (el) => { ui.planRoom = el.dataset.v; ui.planSel = null; ui.planResetArm = false; render(); },
+  planMode: (el) => { ui.planMode = el.dataset.v; render(); },
+  planRotate: (el) => {
+    const { geo, items } = planItems(roomById(ui.planRoom)), it = items.find((x) => x.m.id === el.dataset.id);
+    if (!it) return;
+    const [cx, cy] = ctr(it), n = clampIn(geo, (() => { const o = placeAt({ ...it }, 0, 0, it.r ? 0 : 90); o.x = cx - o.w / 2; o.y = cy - o.d / 2; return o; })());
+    planSave([{ id: it.m.id, x: n.x, y: n.y, r: n.r }]);
+  },
+  planSwap: (el) => {
+    const { geo, items } = planItems(roomById(ui.planRoom)), c = planCrowd(geo, items), b = c && c.best;
+    if (!b || b.a.m.id !== el.dataset.a || b.b.m.id !== el.dataset.b) { render(); return; }
+    ui.planSel = b.a.m.id;
+    planSave([{ id: b.a.m.id, x: b.a2.x, y: b.a2.y, r: b.a2.r }, { id: b.b.m.id, x: b.b2.x, y: b.b2.y, r: b.b2.r }], t('planSwapped'));
+  },
+  planReset: async () => {
+    if (!ui.planResetArm) { ui.planResetArm = true; render(); setTimeout(() => { if (ui.planResetArm) { ui.planResetArm = false; render(); } }, 4000); return; }
+    ui.planResetArm = false;
+    const ids = D.machines.filter((m) => m.room_id === ui.planRoom).map((m) => m.id), prev = D.layout || {};
+    D.layout = Object.fromEntries(Object.entries(prev).filter(([id]) => !ids.includes(id))); render();
+    if (!(await adminDo(() => api.resetLayout(ids), t('planResetDone')))) { D.layout = prev; render(); }
+  },
   sugPick: (el) => { ui.sugEditStatus = el.dataset.v; render(); },
   showQr: (el) => { ui.modal = { kind: 'qr', id: el.dataset.id }; render(); },
   addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
@@ -1109,6 +1351,8 @@ app.addEventListener('submit', (e) => {
   e.preventDefault();
   if (FORMS[f.dataset.form] && !ui.busy) FORMS[f.dataset.form](f);
 });
+app.addEventListener('pointerdown', planPointer);
+app.addEventListener('keydown', planKey);
 app.addEventListener('input', (e) => {
   if (e.target.id === 'sg-title') updateSimilar(e.target.value);
   if (e.target.id === 'am-name') { const c = document.getElementById('am-code'); if (c) c.placeholder = e.target.value.trim().length >= 2 ? suggestCode(e.target.value) : t('mCodePh'); }

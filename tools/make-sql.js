@@ -31,7 +31,7 @@ begin;
 drop view if exists public.scan_counts;
 drop view if exists public.machine_scores;
 drop view if exists public.suggestion_scores;
-drop table if exists public.scans, public.ratings, public.votes, public.suggestions, public.reports, public.machines, public.rooms cascade;
+drop table if exists public.machine_layout, public.scans, public.ratings, public.votes, public.suggestions, public.reports, public.machines, public.rooms cascade;
 
 -- Is the signed-in user on the staff list?
 create or replace function public.is_admin() returns boolean
@@ -110,6 +110,15 @@ create table public.scans (
 );
 create index scans_machine_idx on public.scans (machine_id, created_at);
 
+-- Floor plan: where each machine stands in its room (metres from the top-left corner), staff only
+create table public.machine_layout (
+  machine_id text primary key references public.machines(id) on delete cascade,
+  x real not null,
+  y real not null,
+  rot smallint not null default 0 check (rot in (0, 90)),
+  updated_at timestamptz not null default now()
+);
+
 -- Small totals for the app (votes per idea, likes per machine, scans per machine)
 create view public.suggestion_scores with (security_invoker = on) as
   select suggestion_id, count(*) filter (where value = 1) as up, count(*) filter (where value = -1) as down
@@ -129,6 +138,7 @@ alter table public.suggestions enable row level security;
 alter table public.votes enable row level security;
 alter table public.ratings enable row level security;
 alter table public.scans enable row level security;
+alter table public.machine_layout enable row level security;
 
 create policy "rooms: read" on public.rooms for select using (true);
 create policy "rooms: staff" on public.rooms for all to authenticated using (public.is_admin()) with check (public.is_admin());
@@ -148,11 +158,13 @@ create policy "votes: one per phone" on public.votes for all to anon, authentica
 create policy "ratings: one per phone" on public.ratings for all to anon, authenticated using (true) with check (true);
 create policy "scans: read" on public.scans for select using (true);
 create policy "scans: add" on public.scans for insert to anon, authenticated with check (true);
+create policy "layout: staff" on public.machine_layout for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 grant usage on schema public to anon, authenticated;
 grant select on public.rooms, public.machines, public.reports, public.suggestions, public.votes, public.ratings, public.scans,
   public.suggestion_scores, public.machine_scores, public.scan_counts to anon, authenticated;
 grant insert, update, delete on public.rooms, public.machines, public.reports, public.suggestions, public.votes, public.ratings, public.scans to anon, authenticated;
+grant select, insert, update, delete on public.machine_layout to authenticated;
 
 -- Live dashboard: send table changes to the app (Supabase Realtime)
 do $$
