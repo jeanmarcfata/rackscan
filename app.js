@@ -78,6 +78,7 @@ const I18N = {
     f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
+    noMessage: 'No message', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
     sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
     publicReply: 'Public answer', replyPh: 'Visible to all members',
@@ -142,6 +143,7 @@ const I18N = {
     f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
+    noMessage: 'Sans message', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
     sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
     publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
@@ -207,7 +209,7 @@ const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-
 /* ---------- data ---------- */
 const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
-  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false };
+  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
 
 /* Demo mode: the same tables as the database, kept in localStorage */
@@ -770,30 +772,52 @@ function viewReports() {
   const q = norm(ui.repQuery.trim()), f = ui.repFilter;
   const rows = D.reports.filter((r) => (f === 'all' ? true : f === 'todo' ? r.status !== 'resolved' : r.status === f))
     .filter((r) => !q || norm([mName(r.machine_id), r.machine_id, r.message, r.staff_note].join(' ')).includes(q)).slice(0, 200);
+  const openBy = {};
+  for (const r of openReps()) openBy[r.machine_id] = (openBy[r.machine_id] || 0) + 1;
   return `<div class="toolbar"><div class="tabs" role="tablist">${['todo', 'progress', 'resolved', 'all'].map((k) => `<button type="button" role="tab" aria-selected="${f === k}" data-act="repFilter" data-v="${k}">${T('f_' + k)}<span class="count">${counts[k]}</span></button>`).join('')}</div>
     <input id="rep-q" class="search" type="search" placeholder="${T('searchPh')}" aria-label="${T('searchPh')}" value="${esc(ui.repQuery)}"></div>
-  <div class="card flush">${rows.length ? `<table class="tbl stack"><thead><tr><th>${T('when')}</th><th>${T('machine')}</th><th>${T('problem')}</th><th>${T('message')}</th><th>${T('status')}</th><th class="num">${T('cost')}</th><th><span class="sr">${T('actions')}</span></th></tr></thead><tbody>${rows.map((r) => {
-    const m = machineById(r.machine_id), room = m && roomById(m.room_id);
-    return `<tr><td class="nowrap">${esc(ago(r.created_at))}</td><td><b>${esc(mName(r.machine_id))}</b><br><span class="muted small">${esc(r.machine_id.toUpperCase())}${room ? ' · ' + esc(room.name) : ''}</span></td><td>${T('type_' + r.type)}</td><td>${r.message ? esc(r.message) : '<span class="muted">—</span>'}${r.staff_note ? `<br><span class="muted small">${esc(r.staff_note)}</span>` : ''}</td><td>${repChip(r.status)}</td><td class="num">${r.status === 'resolved' && r.cost_chf != null ? esc(chf(r.cost_chf)) : ''}</td><td>${repActions(r, false)}</td></tr>`;
-  }).join('')}</tbody></table>` : `<p class="empty">${T('noReports')}</p>`}</div>`;
+  ${rows.length ? `<div class="tickets">${rows.map((r) => ticket(r, openBy)).join('')}</div>` : `<div class="card"><p class="empty">${T('noReports')}</p></div>`}`;
+}
+const STEPS = ['open', 'progress', 'resolved'];
+// One report as a ticket: machine drawing, issue, member's words, progress, actions.
+function ticket(r, openBy) {
+  const m = machineById(r.machine_id), room = m && roomById(m.room_id), done = r.status === 'resolved', down = r.type === 'broken' && !done;
+  const svg = SKETCH && m ? SKETCH.svgFor(m) : '', cur = STEPS.indexOf(r.status);
+  const days = Math.floor((Date.now() - ms(r.created_at)) / 86400000), same = done ? 0 : openBy[r.machine_id] || 0;
+  return `<article class="tk${down ? ' down' : ''}${done ? ' done' : ''}">
+    <div class="tk-pic">${svg || `<span class="tk-ph">${TYPE_IC[r.type]}</span>`}<span class="code">${esc(r.machine_id.toUpperCase())}</span></div>
+    <div class="tk-body">
+      <div class="tk-meta"><span class="tk-type t-${esc(r.type)}">${TYPE_IC[r.type]}${T('type_' + r.type)}</span><span class="muted">${esc(ago(r.created_at))}</span>${!done && days >= 2 ? `<span class="tk-old">${T('waitingD', { n: days })}</span>` : ''}${same > 1 ? `<span class="chip plain">${T('sameMachineN', { n: same })}</span>` : ''}</div>
+      <h3 class="tk-name">${esc(mName(r.machine_id))}${room ? ` <span>${esc(room.name)}</span>` : ''}</h3>
+      ${r.message ? `<p class="tk-msg">${esc(r.message)}</p>` : `<p class="tk-msg none">${T('noMessage')}</p>`}
+      ${r.staff_note ? `<p class="tk-note">${I.wrench}<span>${esc(r.staff_note)}</span></p>` : ''}
+    </div>
+    <div class="tk-side">
+      <ol class="steps s-${esc(r.status)}" aria-label="${T('status')}">${STEPS.map((k, i) => `<li class="${i < cur ? 'past' : i === cur ? 'now' : ''}"${i === cur ? ' aria-current="step"' : ''}>${T('rst_' + k)}</li>`).join('')}</ol>
+      ${done ? `<p class="tk-cost"><b>${r.cost_chf != null ? esc(chf(r.cost_chf)) : '—'}</b>${r.resolved_at ? `<span>${T('fixedWhen', { w: ago(r.resolved_at) })}</span>` : ''}</p>` : ''}
+      ${repActions(r, r.status === 'progress')}
+    </div>
+  </article>`;
 }
 function viewSugAdmin() {
   const list = [...D.suggestions].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || score(b.id) - score(a.id));
-  return `<p class="muted lead-s">${T('sugAdminLead')}</p><div class="sa">${list.map((s) => {
-    const sc = D.sugScore[s.id] || { up: 0, down: 0 }, id = esc(s.id);
-    return `<form class="card sa-item" data-form="sugAdmin" data-id="${id}">
-      <div class="sa-score"><b>${score(s.id)}</b><span>${T('upN', { n: sc.up })}</span><span>${T('downN', { n: sc.down })}</span></div>
-      <div class="sa-main">
+  return `<p class="muted lead-s">${T('sugAdminLead')}</p><div class="ia">${list.map((s) => {
+    const sc = D.sugScore[s.id] || { up: 0, down: 0 }, id = esc(s.id), n = sc.up + sc.down, pct = n ? Math.round((100 * sc.up) / n) : 0;
+    const editing = ui.sugEdit === s.id, st = editing ? ui.sugEditStatus || s.status : s.status;
+    return `<article class="ia-item${editing ? ' editing' : ''}">
+      <div class="ia-score" title="${T('upDown', { u: sc.up, d: sc.down })}"><b>${score(s.id)}</b><span class="ia-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>${T('upN', { n: sc.up })}<br>${T('downN', { n: sc.down })}</small></div>
+      <div class="ia-main">
         <div class="sug-meta">${kindChip(s.kind)}${sugChip(s.status)}<span class="muted">${esc(ago(s.created_at))}</span></div>
-        <h3>${esc(s.title)}</h3>${s.details ? `<p class="muted">${esc(s.details)}</p>` : ''}
-        <div class="sa-form">
-          <label class="sr" for="sa-st-${id}">${T('status')}</label>
-          <select id="sa-st-${id}" name="status">${['open', 'planned', 'done', 'not_possible'].map((k) => `<option value="${k}"${s.status === k ? ' selected' : ''}>${T('sst_' + k)}</option>`).join('')}</select>
+        <h3>${esc(s.title)}</h3>${s.details ? `<p>${esc(s.details)}</p>` : ''}
+        ${editing ? `<form class="ia-edit" data-form="sugAdmin" data-id="${id}">
+          <div class="pills" role="radiogroup" aria-label="${T('status')}">${['open', 'planned', 'done', 'not_possible'].map((k) => `<button type="button" role="radio" aria-checked="${st === k}" class="pill ${SUG_CLS[k] || ''}" data-act="sugPick" data-v="${k}">${T('sst_' + k)}</button>`).join('')}</div>
+          <input type="hidden" name="status" value="${esc(st)}">
           <label class="sr" for="sa-rp-${id}">${T('publicReply')}</label>
           <input id="sa-rp-${id}" name="reply" maxlength="280" placeholder="${T('replyPh')}" value="${esc(s.reply || '')}">
-          <button type="submit" class="btn btn-primary">${T('save')}</button>
-        </div>
-      </div></form>`;
+          <div class="row"><button type="button" class="btn" data-act="sugCancel">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${I.check}${T('save')}</button></div>
+        </form>` : s.reply ? `<div class="ia-reply"><b>${T('gymReply')}</b>${esc(s.reply)}</div>` : ''}
+      </div>
+      ${editing ? '' : `<div class="ia-foot"><button type="button" class="btn btn-sm${s.reply ? '' : ' btn-primary'}" data-act="sugEdit" data-id="${id}">${s.reply ? T('editAnswer') : T('answerBtn')}</button></div>`}</article>`;
   }).join('')}</div>`;
 }
 function viewMachinesAdmin() {
@@ -977,6 +1001,9 @@ const ACT = {
   reopenRep: (el) => adminDo(() => api.updateReport(el.dataset.id, { status: 'open', resolved_at: null })),
   closeModal: () => { ui.modal = null; ui.formErr = ''; render(); },
   repFilter: (el) => { ui.repFilter = el.dataset.v; render(); },
+  sugEdit: (el) => { const sg = D.suggestions.find((x) => x.id === el.dataset.id); ui.sugEdit = el.dataset.id; ui.sugEditStatus = sg ? sg.status : 'open'; render(); focusLater('#sa-rp-' + el.dataset.id); },
+  sugCancel: () => { ui.sugEdit = null; render(); },
+  sugPick: (el) => { ui.sugEditStatus = el.dataset.v; render(); },
   showQr: (el) => { ui.modal = { kind: 'qr', id: el.dataset.id }; render(); },
   addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
   copyLink: async (el) => { const u = el.dataset.url; try { await navigator.clipboard.writeText(u); toast(T('copied')); } catch (e) { toast(esc(u)); } },
@@ -1025,7 +1052,7 @@ const FORMS = {
     const id = f.dataset.id, status = f.elements.status.value, reply = f.elements.reply.value.trim().slice(0, 280) || null;
     const s = D.suggestions.find((x) => x.id === id), p = { status, reply };
     if (s && (s.status !== status || (s.reply || null) !== reply)) p.answered_at = status === 'open' && !reply ? null : nowIso();
-    await adminDo(() => api.updateSuggestion(id, p), t('saved'));
+    if (await adminDo(() => api.updateSuggestion(id, p), t('saved'))) { ui.sugEdit = null; render(); }
   },
   async room(f) {
     const p = {};
