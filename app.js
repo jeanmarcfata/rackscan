@@ -5,6 +5,7 @@
 
 const CFG = Object.assign({ APP_NAME: 'RackScan', GYM_NAME: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_URL: '', DEMO_PIN: '1234' }, window.RACKSCAN_CONFIG || {});
 const SKETCH = window.RACKSCAN_SKETCHES || null; // machine drawings (sketches.js)
+const GUIDES = window.RACKSCAN_GUIDES || null; // how to use each machine type (guides.js)
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const SAMPLE = window.RACKSCAN_SAMPLE;
 const app = document.getElementById('app');
@@ -78,7 +79,7 @@ const I18N = {
     f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
-    noMessage: 'No message', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
+    howTitle: 'How to use it', noMessage: 'No message', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
     sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
     publicReply: 'Public answer', replyPh: 'Visible to all members',
@@ -143,7 +144,7 @@ const I18N = {
     f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
-    noMessage: 'Sans message', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
+    howTitle: 'Comment l’utiliser', noMessage: 'Sans message', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
     sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
     publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
@@ -200,7 +201,8 @@ const I = {
   qr: ic('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2h2M18 18h2v2"/>'),
   print: ic('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>'),
   copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
-  back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
+  back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), book: ic('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8M8 11h6"/>'),
+  shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
   out: ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'), alert: ic('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
 };
 const TYPE_IC = { broken: I.power, part: I.nut, dirty: I.drop, other: I.dots };
@@ -209,7 +211,7 @@ const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-
 /* ---------- data ---------- */
 const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
-  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null };
+  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
 
 /* Demo mode: the same tables as the database, kept in localStorage */
@@ -574,6 +576,7 @@ function viewMachine(id) {
       ${mChip(st)}
     </section>
     ${reportBlock(id)}
+    ${howBlock(m)}
     <section class="rate">
       <h2>${T('rateQ')}</h2>
       <div class="rate-btns">
@@ -585,6 +588,16 @@ function viewMachine(id) {
     <a class="idea" href="#home" data-act="ideaFromMachine">${I.bulb}<span>${T('otherIdea')}</span></a>
     <p class="privacy">${T('privacy')}${CFG.GYM_NAME ? '' : ' · ' + T('sample')}</p>
   </main>`;
+}
+// "How to use it": muscles in the header, steps + one safety tip when opened.
+function howBlock(m) {
+  const key = SKETCH && SKETCH.keyFor(m), g = key && GUIDES && GUIDES[key];
+  if (!g) return '';
+  const L2 = (o) => o[lang] || o.en, open = ui.howOpen;
+  return `<section class="how${open ? ' open' : ''}">
+    <button type="button" class="how-h" data-act="toggleHow" aria-expanded="${open}"${open ? ' aria-controls="how-b"' : ''}>${I.book}<span><b>${T('howTitle')}</b><small>${esc(L2(g.muscles).join(' · '))}</small></span>${I.down}</button>
+    ${open ? `<div class="how-b" id="how-b"><ol>${L2(g.steps).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="how-tip">${I.shield}<span>${esc(L2(g.tip))}</span></p></div>` : ''}
+  </section>`;
 }
 function suggestSheet() {
   return `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sg-h">
@@ -916,6 +929,7 @@ function keepInputs(fn) {
 function render() {
   const r = route();
   heroAnim = !ui.boot && r.key !== lastKey;
+  if (r.key !== lastKey) ui.howOpen = false;
   const html = ui.boot ? viewBoot() : r.view === 'machine' ? viewMachine(r.id) : r.view === 'admin' ? viewAdmin(r.tab) : r.view === 'qr' ? viewQrSheet() : viewHome();
   if (r.key === lastKey) keepInputs(() => { app.innerHTML = html; });
   else { app.innerHTML = html; window.scrollTo(0, 0); }
@@ -1003,6 +1017,7 @@ const ACT = {
   repFilter: (el) => { ui.repFilter = el.dataset.v; render(); },
   sugEdit: (el) => { const sg = D.suggestions.find((x) => x.id === el.dataset.id); ui.sugEdit = el.dataset.id; ui.sugEditStatus = sg ? sg.status : 'open'; render(); focusLater('#sa-rp-' + el.dataset.id); },
   sugCancel: () => { ui.sugEdit = null; render(); },
+  toggleHow: () => { ui.howOpen = !ui.howOpen; render(); },
   sugPick: (el) => { ui.sugEditStatus = el.dataset.v; render(); },
   showQr: (el) => { ui.modal = { kind: 'qr', id: el.dataset.id }; render(); },
   addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
