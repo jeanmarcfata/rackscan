@@ -1,0 +1,1084 @@
+/* RackScan MVP: member pages (QR machine page, ideas board) + gym dashboard.
+   Demo mode: sample data saved in this browser. Live mode: Supabase (see README.md). */
+(() => {
+'use strict';
+
+const CFG = Object.assign({ APP_NAME: 'RackScan', GYM_NAME: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_URL: '', DEMO_PIN: '1234' }, window.RACKSCAN_CONFIG || {});
+const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+const SAMPLE = window.RACKSCAN_SAMPLE;
+const app = document.getElementById('app');
+const DAY = 864e5, HOUR = 36e5;
+
+/* ---------- small helpers ---------- */
+const store = (kind) => ({
+  get: (k) => { try { return window[kind].getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { window[kind].setItem(k, v); return true; } catch (e) { return false; } },
+  del: (k) => { try { window[kind].removeItem(k); } catch (e) { /* storage unavailable */ } },
+});
+const LS = store('localStorage'), SS = store('sessionStorage');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ms = (iso) => Date.parse(iso) || 0;
+const nowIso = () => new Date().toISOString();
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function uid() {
+  try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) { /* not a secure context */ }
+  const b = new Uint8Array(16);
+  try { crypto.getRandomValues(b); } catch (e) { for (let i = 0; i < 16; i++) b[i] = Math.random() * 256 | 0; }
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+let DEVICE = LS.get('rs-device');
+if (!DEVICE) { DEVICE = 'dev-' + uid(); LS.set('rs-device', DEVICE); }
+
+/* ---------- words (FR / EN) ---------- */
+const I18N = {
+  en: {
+    gymDefault: 'Demo Gym', sample: 'Sample data',
+    homeTitle: 'Help us improve the gym', homeLead: 'Vote on members’ ideas or suggest your own. The gym answers every one.',
+    suggestBtn: 'Suggest an idea', scanHint: 'Problem with a machine? Scan the QR code on it.',
+    boardTitle: 'Members’ ideas', tab_top: 'Most voted', tab_new: 'Newest', tab_answered: 'Answered', noSug: 'Nothing here yet.',
+    gymReply: 'The gym’s answer', upvote: 'Vote up', downvote: 'Vote down', upDown: '{u} up · {d} down', upN: '{n} up', downN: '{n} down',
+    kind_equipment: 'Equipment', kind_improvement: 'Improvement',
+    sst_open: 'New', sst_planned: 'Planned', sst_done: 'Done', sst_not_possible: 'Not possible',
+    machinesTitle: 'All machines', mst_ok: 'Working', mst_issue: 'Issue reported', mst_down: 'Out of order',
+    staffLink: 'Staff dashboard',
+    privacy: 'Anonymous: no name, no email. A random ID stored on this phone keeps it to one vote per person.',
+    reportBtn: 'Report a problem', reportAgain: 'Report another problem', reportAnother: 'Report something else',
+    whatWrong: 'What’s wrong?', type_broken: 'Out of order', type_part: 'Missing or damaged part', type_dirty: 'Needs cleaning', type_other: 'Other',
+    msgLabel: 'Any detail? (optional)', msgPh: 'e.g. the left cable is fraying', sendReport: 'Send report', cancel: 'Cancel', close: 'Close',
+    pickType: 'Pick the type of problem first.', reportThanks: 'Thanks, the staff has been notified.', reportThanksSub: 'Follow-up shows here as soon as the gym updates it.',
+    knownIssues: 'Already reported', rst_open: 'New', rst_progress: 'In progress', rst_resolved: 'Fixed',
+    rateQ: 'Do you like this machine?', like: 'Like', dislike: 'Not for me', likesPct: '{p}% of {n} ratings are positive',
+    otherIdea: 'Got an idea for the gym?', unknownMachine: 'Machine not found', unknownSub: 'This QR code doesn’t match any machine.', backHome: 'Back to home',
+    cat_strength: 'Strength machine', cat_free: 'Free weights', cat_cardio: 'Cardio',
+    suggestTitle: 'Your idea', fTitle: 'What’s missing?', fTitlePh: 'e.g. Dumbbells up to 50 kg', fKind: 'Type', fDetails: 'Details (optional)',
+    send: 'Post', similarHead: 'Already suggested? Vote for it instead:', titleShort: 'Write at least 3 characters.',
+    sugThanks: 'Thanks! Your idea is posted and members can vote on it.', voteCounted: 'Vote counted.',
+    login: 'Staff area', loginSub: 'For the gym team only.', pin: 'PIN', demoPin: 'Demo mode: the PIN is {pin}.',
+    email: 'Email', password: 'Password', signIn: 'Sign in', wrongPin: 'Wrong PIN.',
+    notAdmin: 'This account is not an admin yet. In Supabase → SQL Editor, run: insert into admins (email) values (\'{email}\');',
+    logout: 'Log out', memberView: 'Member view',
+    t_overview: 'Overview', t_reports: 'Reports', t_suggestions: 'Ideas', t_machines: 'Machines & QR', t_rooms: 'Rooms',
+    hl_issues: '{n} issues to handle', hl_issue1: '1 issue to handle', hl_none: 'All machines are working', hl_down1: '1 machine out of order', hl_downN: '{n} machines out of order',
+    sub_cost: '{m} cost {c} in repairs over 12 months, the most of any machine.',
+    k_open: 'Open issues', k_open_sub: 'oldest: {t}', k_down: 'Out of order', k_fix: 'Average time to fix', k_fix_sub: 'last 90 days',
+    k_cost: 'Repair costs', k_cost_sub: '12 months · {n} fixes', k_sat: 'Member satisfaction', k_sat_sub: '{n} ratings', k_sug: 'Ideas waiting', k_sug_sub: '{n} votes',
+    allGood: 'Nothing to fix right now.', attention: 'Needs attention', seeAll: 'See all', feed: 'Activity',
+    costByMachine: 'Repair cost by machine', last12m: 'last 12 months', costTip: '{m}: {c} · {n} fixes',
+    costNote: '{m}: {c} over {n} fixes, {p}% of all repair spend. Worth comparing with the price of a new one.',
+    perWeek: 'Reports per week', last12w: 'last 12 weeks', weekTip: 'Week of {d}: {n} reports',
+    sentiment: 'Member ratings by machine', mostLiked: 'Most liked', leastLiked: 'Least liked', likes: 'Likes', dislikes: 'Dislikes',
+    sentTip: '{m}: {l} likes, {d} dislikes ({p}% positive)', byType: 'Issues by type', last90d: 'last 90 days',
+    topRequests: 'Most-voted ideas', scansTitle: 'QR scans by machine', last30d: 'last 30 days',
+    scansNote: 'An interest signal, not a usage count. Least scanned: {m} ({n}).',
+    live: 'Live', polling: 'Sync every 15 s', connecting: 'Connecting…', demoBadge: 'Demo mode',
+    ev_report: 'Report', ev_fixed: 'Fixed', ev_sug: 'New idea', ev_answer: 'Answered', ev_like: 'Liked', ev_dislike: 'Disliked',
+    f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
+    when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
+    start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
+    closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
+    sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
+    publicReply: 'Public answer', replyPh: 'Visible to all members',
+    printQr: 'Print QR stickers', addMachine: 'Add a machine', room: 'Room', rating: 'Liked', scans30: 'Scans 30 d', repairs12: 'Fixes 12 mo', cost12: 'Cost 12 mo',
+    openPage: 'Open page', copyLink: 'Copy link', copied: 'Link copied.',
+    mCode: 'Code (e.g. lp-02)', mName: 'Name', mCat: 'Category', codeTaken: 'This code already exists.',
+    codeBad: 'Code: 2 to 24 characters, lowercase letters, digits and dashes.', nameShort: 'Give the machine a name.', added: 'Machine added. Here is its QR code.',
+    qrFor: 'Scan with your phone to open the machine page.', qrWarnLocal: 'This address is not public. Put the site online (GitHub Pages) so the QR codes work on phones.',
+    roomsLead: 'Record what each room can take. Use these constraints when you answer members’ ideas (e.g. “no space for a second rack”).',
+    area: 'Floor area', freeArea: 'Free floor space', floorLoad: 'Max floor load', power: 'Free 16 A circuits', ceiling: 'Ceiling height', notes: 'Constraints',
+    machinesN: '{n} machines', openN: '{n} open issues',
+    print: 'Print', backDash: 'Back to dashboard', printTip: 'Print on A4 sticker paper (12 per page) and stick one on each machine. Each code opens that machine’s page.',
+    printFail: 'Use Ctrl+P (Cmd+P on a Mac) to print.',
+    justNow: 'just now', none: 'none', loading: 'Loading…', loadErr: 'Couldn’t load the data.', loadSlow: 'This is taking longer than usual. Check the connection, then retry.',
+    retry: 'Retry', netErr: 'Couldn’t send. Check your connection and try again.', notAllowed: 'Not allowed: sign in again as staff.',
+    newReport: 'New report', newSug: 'New idea',
+    demoNote: 'Demo mode: data stays in this browser. Tip: open a machine page in another tab and send a report; it appears here live. To share data between phones and this dashboard, connect Supabase (see README).',
+    resetDemo: 'Reset demo data', resetConfirm: 'Click again to confirm', resetDone: 'Demo data reset.',
+    dayShort: 'd', hourShort: 'h', pageHome: 'Ideas', pageAdmin: 'Dashboard', pageQr: 'QR stickers',
+  },
+  fr: {
+    gymDefault: 'Salle de démo', sample: 'Données d’exemple',
+    homeTitle: 'Aidez-nous à améliorer la salle', homeLead: 'Votez pour les idées des membres ou proposez la vôtre. La salle répond à chacune.',
+    suggestBtn: 'Proposer une idée', scanHint: 'Un souci avec une machine ? Scannez le QR code collé dessus.',
+    boardTitle: 'Idées des membres', tab_top: 'Les plus votées', tab_new: 'Récentes', tab_answered: 'Avec réponse', noSug: 'Rien ici pour l’instant.',
+    gymReply: 'Réponse de la salle', upvote: 'Voter pour', downvote: 'Voter contre', upDown: '{u} pour · {d} contre', upN: '{n} pour', downN: '{n} contre',
+    kind_equipment: 'Équipement', kind_improvement: 'Amélioration',
+    sst_open: 'Nouvelle', sst_planned: 'Prévue', sst_done: 'Faite', sst_not_possible: 'Pas possible',
+    machinesTitle: 'Toutes les machines', mst_ok: 'En service', mst_issue: 'Problème signalé', mst_down: 'Hors service',
+    staffLink: 'Espace staff',
+    privacy: 'Anonyme : ni nom ni e-mail. Un identifiant aléatoire gardé sur ce téléphone limite à un vote par personne.',
+    reportBtn: 'Signaler un problème', reportAgain: 'Signaler un autre problème', reportAnother: 'Signaler autre chose',
+    whatWrong: 'Quel est le problème ?', type_broken: 'Hors service', type_part: 'Pièce manquante ou abîmée', type_dirty: 'À nettoyer', type_other: 'Autre',
+    msgLabel: 'Un détail ? (facultatif)', msgPh: 'ex. le câble gauche est effiloché', sendReport: 'Envoyer', cancel: 'Annuler', close: 'Fermer',
+    pickType: 'Choisissez d’abord le type de problème.', reportThanks: 'Merci, le staff est prévenu.', reportThanksSub: 'Le suivi s’affiche ici dès que la salle le met à jour.',
+    knownIssues: 'Déjà signalé', rst_open: 'Nouveau', rst_progress: 'En cours', rst_resolved: 'Réparé',
+    rateQ: 'Vous aimez cette machine ?', like: 'J’aime', dislike: 'Pas fan', likesPct: '{p} % des {n} avis sont positifs',
+    otherIdea: 'Une idée pour la salle ?', unknownMachine: 'Machine introuvable', unknownSub: 'Ce QR code ne correspond à aucune machine.', backHome: 'Retour à l’accueil',
+    cat_strength: 'Machine guidée', cat_free: 'Poids libres', cat_cardio: 'Cardio',
+    suggestTitle: 'Votre idée', fTitle: 'Qu’est-ce qui manque ?', fTitlePh: 'ex. Des haltères jusqu’à 50 kg', fKind: 'Type', fDetails: 'Détails (facultatif)',
+    send: 'Publier', similarHead: 'Déjà proposé ? Votez plutôt pour :', titleShort: 'Écrivez au moins 3 caractères.',
+    sugThanks: 'Merci ! Votre idée est publiée, les membres peuvent voter.', voteCounted: 'Vote enregistré.',
+    login: 'Espace staff', loginSub: 'Réservé à l’équipe de la salle.', pin: 'Code PIN', demoPin: 'Mode démo : le code est {pin}.',
+    email: 'E-mail', password: 'Mot de passe', signIn: 'Se connecter', wrongPin: 'Code incorrect.',
+    notAdmin: 'Ce compte n’est pas encore administrateur. Dans Supabase → SQL Editor, exécutez : insert into admins (email) values (\'{email}\');',
+    logout: 'Déconnexion', memberView: 'Vue membre',
+    t_overview: 'Vue d’ensemble', t_reports: 'Signalements', t_suggestions: 'Idées', t_machines: 'Machines & QR', t_rooms: 'Salles',
+    hl_issues: '{n} problèmes à traiter', hl_issue1: '1 problème à traiter', hl_none: 'Toutes les machines fonctionnent', hl_down1: '1 machine hors service', hl_downN: '{n} machines hors service',
+    sub_cost: '{m} a coûté {c} en réparations sur 12 mois, plus que toute autre machine.',
+    k_open: 'Problèmes ouverts', k_open_sub: 'le plus ancien : {t}', k_down: 'Hors service', k_fix: 'Délai moyen de réparation', k_fix_sub: '90 derniers jours',
+    k_cost: 'Coût des réparations', k_cost_sub: '12 mois · {n} interventions', k_sat: 'Satisfaction des membres', k_sat_sub: '{n} avis', k_sug: 'Idées en attente', k_sug_sub: '{n} votes',
+    allGood: 'Rien à réparer pour l’instant.', attention: 'À traiter maintenant', seeAll: 'Tout voir', feed: 'Activité',
+    costByMachine: 'Coût des réparations par machine', last12m: '12 derniers mois', costTip: '{m} : {c} · {n} interventions',
+    costNote: '{m} : {c} en {n} interventions, soit {p} % des dépenses de réparation. À comparer avec le prix d’une machine neuve.',
+    perWeek: 'Signalements par semaine', last12w: '12 dernières semaines', weekTip: 'Semaine du {d} : {n} signalements',
+    sentiment: 'Avis des membres par machine', mostLiked: 'Les plus appréciées', leastLiked: 'Les moins appréciées', likes: 'J’aime', dislikes: 'Pas fan',
+    sentTip: '{m} : {l} j’aime, {d} pas fan ({p} % positifs)', byType: 'Problèmes par type', last90d: '90 derniers jours',
+    topRequests: 'Idées les plus votées', scansTitle: 'Scans QR par machine', last30d: '30 derniers jours',
+    scansNote: 'Un signal d’intérêt, pas un comptage d’utilisation. La moins scannée : {m} ({n}).',
+    live: 'En direct', polling: 'Synchro toutes les 15 s', connecting: 'Connexion…', demoBadge: 'Mode démo',
+    ev_report: 'Signalement', ev_fixed: 'Réparé', ev_sug: 'Nouvelle idée', ev_answer: 'Réponse', ev_like: 'J’aime', ev_dislike: 'Pas fan',
+    f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
+    when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
+    start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
+    closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
+    sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
+    publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
+    printQr: 'Imprimer les QR codes', addMachine: 'Ajouter une machine', room: 'Salle', rating: 'Appréciée', scans30: 'Scans 30 j', repairs12: 'Interv. 12 m', cost12: 'Coût 12 m',
+    openPage: 'Ouvrir la fiche', copyLink: 'Copier le lien', copied: 'Lien copié.',
+    mCode: 'Code (ex. lp-02)', mName: 'Nom', mCat: 'Catégorie', codeTaken: 'Ce code existe déjà.',
+    codeBad: 'Code : 2 à 24 caractères, minuscules, chiffres et tirets.', nameShort: 'Donnez un nom à la machine.', added: 'Machine ajoutée. Voici son QR code.',
+    qrFor: 'Scannez avec votre téléphone pour ouvrir la fiche de la machine.', qrWarnLocal: 'Cette adresse n’est pas publique. Mettez le site en ligne (GitHub Pages) pour que les QR codes marchent sur les téléphones.',
+    roomsLead: 'Notez ce que chaque salle peut accueillir. Servez-vous de ces contraintes pour répondre aux idées des membres (ex. « pas de place pour un 2e rack »).',
+    area: 'Surface', freeArea: 'Surface libre', floorLoad: 'Charge au sol max', power: 'Circuits 16 A libres', ceiling: 'Hauteur sous plafond', notes: 'Contraintes',
+    machinesN: '{n} machines', openN: '{n} problèmes ouverts',
+    print: 'Imprimer', backDash: 'Retour au tableau de bord', printTip: 'Imprimez sur du papier autocollant A4 (12 par page) et collez-en un sur chaque machine. Chaque code ouvre la fiche de sa machine.',
+    printFail: 'Utilisez Ctrl+P (Cmd+P sur Mac) pour imprimer.',
+    justNow: 'à l’instant', none: 'aucune', loading: 'Chargement…', loadErr: 'Impossible de charger les données.', loadSlow: 'C’est plus long que d’habitude. Vérifiez la connexion, puis réessayez.',
+    retry: 'Réessayer', netErr: 'Envoi impossible. Vérifiez la connexion et réessayez.', notAllowed: 'Action refusée : reconnectez-vous en tant que staff.',
+    newReport: 'Nouveau signalement', newSug: 'Nouvelle idée',
+    demoNote: 'Mode démo : les données restent dans ce navigateur. Astuce : ouvrez la fiche d’une machine dans un autre onglet et envoyez un signalement, il apparaît ici en direct. Pour partager les données entre les téléphones et ce tableau, connectez Supabase (voir README).',
+    resetDemo: 'Réinitialiser les données démo', resetConfirm: 'Cliquez encore pour confirmer', resetDone: 'Données démo réinitialisées.',
+    dayShort: 'j', hourShort: 'h', pageHome: 'Idées', pageAdmin: 'Tableau de bord', pageQr: 'Étiquettes QR',
+  },
+};
+const STICKER = { fr: 'Un souci ? Scannez pour le signaler.', en: 'Problem? Scan to report it.' };
+let lang = LS.get('rs-lang');
+if (lang !== 'fr' && lang !== 'en') lang = /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+const t = (k, v) => { let s = I18N[lang][k] ?? I18N.en[k] ?? k; if (v) s = s.replace(/\{(\w+)\}/g, (m, x) => (v[x] ?? m)); return s; };
+const T = (k, v) => esc(t(k, v));
+const LOC = () => (lang === 'fr' ? 'fr-CH' : 'en-GB');
+const num = (n, d = 0) => new Intl.NumberFormat(LOC(), { maximumFractionDigits: d, minimumFractionDigits: d }).format(n);
+const chf = (n) => 'CHF ' + num(+n || 0);
+const dShort = (d) => new Intl.DateTimeFormat(LOC(), { day: 'numeric', month: 'short' }).format(d);
+function ago(iso) {
+  const s = (Date.now() - ms(iso)) / 1000;
+  if (s < 60) return t('justNow');
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' });
+  if (s < 3600) return rtf.format(-Math.round(s / 60), 'minute');
+  if (s < 86400) return rtf.format(-Math.round(s / 3600), 'hour');
+  if (s < 86400 * 60) return rtf.format(-Math.round(s / 86400), 'day');
+  return new Intl.DateTimeFormat(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso));
+}
+const dur = (h) => (h < 24 ? num(h, h < 10 ? 1 : 0) + ' ' + t('hourShort') : num(h / 24, 1) + ' ' + t('dayShort'));
+const gymName = () => CFG.GYM_NAME || t('gymDefault');
+
+/* ---------- icons ---------- */
+const ic = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  plus: ic('<path d="M12 5v14M5 12h14"/>'), up: ic('<path d="M6 15l6-6 6 6"/>'), down: ic('<path d="M6 9l6 6 6-6"/>'),
+  check: ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+  wrench: ic('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'),
+  thumbUp: ic('<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>'),
+  thumbDown: ic('<path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/>'),
+  power: ic('<path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"/>'), nut: ic('<path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><circle cx="12" cy="12" r="3"/>'),
+  drop: ic('<path d="M12 2.7l5.66 5.66a8 8 0 1 1-11.31 0z"/>'), dots: ic('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+  bulb: ic('<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V17h6v-1.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z"/>'),
+  qr: ic('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2h2M18 18h2v2"/>'),
+  print: ic('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>'),
+  copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+  back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
+  out: ic('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'), alert: ic('<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>'),
+};
+const TYPE_IC = { broken: I.power, part: I.nut, dirty: I.drop, other: I.dots };
+const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect class="bg" width="32" height="32" rx="8"/><g fill="none" stroke="#fff" stroke-width="2.2"><rect x="7" y="7" width="8" height="8" rx="1.5"/><rect x="18" y="18" width="7" height="7" rx="1.5"/></g><g fill="#fff"><rect x="18" y="7" width="7" height="3" rx="1"/><rect x="18" y="12" width="3.5" height="3" rx="1"/><rect x="7" y="18" width="3" height="7" rx="1"/><rect x="12" y="18" width="3" height="3.5" rx="1"/></g></svg>';
+
+/* ---------- data ---------- */
+const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
+const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
+  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false };
+const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
+
+/* Demo mode: the same tables as the database, kept in localStorage */
+function seedDemo() {
+  const now = Date.now(), r = SAMPLE.rng(7), iso = (min) => new Date(now - min * 60000).toISOString();
+  const st = { v: 1, seed: uid(), lang, touched: false, rooms: [], machines: [], reports: [], suggestions: [], votes: [], ratings: [], scans: [] };
+  st.rooms = SAMPLE.rooms.map((x) => ({ ...x, name: L(x.name), notes: L(x.notes) }));
+  for (const [id, name, category, room_id, likes, dislikes, scans] of SAMPLE.machines) {
+    st.machines.push({ id, name: L(name), category, room_id });
+    for (let i = 0; i < likes + dislikes; i++) st.ratings.push({ machine_id: id, device_id: `seed-${id}-${i}`, value: i < likes ? 1 : -1, created_at: iso(r() * 90 * 1440) });
+    for (let i = 0; i < scans; i++) st.scans.push({ machine_id: id, created_at: iso(r() * 30 * 1440) });
+  }
+  for (const [machine_id, type, status, min, msg, note] of SAMPLE.openReports) {
+    st.reports.push({ id: uid(), machine_id, type, message: L(msg), status, cost_chf: null, staff_note: L(note), device_id: 'seed', created_at: iso(min), resolved_at: null });
+  }
+  for (const [machine_id, type, days, fixH, cost, msg] of SAMPLE.fixedReports.concat(SAMPLE.quickFixes())) {
+    const created = days * 1440;
+    st.reports.push({ id: uid(), machine_id, type, message: L(msg), status: 'resolved', cost_chf: cost, staff_note: null, device_id: 'seed', created_at: iso(created), resolved_at: iso(Math.max(1, created - fixH * 60)) });
+  }
+  SAMPLE.suggestions.forEach(([kind, title, details, up, down, status, reply, days], i) => {
+    const id = SAMPLE.sugId(i), age = days * 1440;
+    st.suggestions.push({ id, title: L(title), details: L(details), kind, status, reply: L(reply), device_id: 'seed', created_at: iso(age), answered_at: reply ? iso(age * 0.4) : null });
+    for (let k = 0; k < up + down; k++) st.votes.push({ suggestion_id: id, device_id: `seed-${i}-${k}`, value: k < up ? 1 : -1, created_at: iso(r() * age) });
+  });
+  return st;
+}
+function derive(st) {
+  D.rooms = [...st.rooms].sort((a, b) => String(a.name).localeCompare(String(b.name))); D.machines = st.machines; D.suggestions = st.suggestions;
+  D.reports = [...st.reports].sort((a, b) => ms(b.created_at) - ms(a.created_at));
+  D.sugScore = {}; D.myVote = {}; D.mScore = {}; D.myRating = {}; D.scans30 = {};
+  for (const v of st.votes) { const s = D.sugScore[v.suggestion_id] || (D.sugScore[v.suggestion_id] = { up: 0, down: 0 }); v.value > 0 ? s.up++ : s.down++; if (v.device_id === DEVICE) D.myVote[v.suggestion_id] = v.value; }
+  for (const v of st.ratings) { const s = D.mScore[v.machine_id] || (D.mScore[v.machine_id] = { likes: 0, dislikes: 0 }); v.value > 0 ? s.likes++ : s.dislikes++; if (v.device_id === DEVICE) D.myRating[v.machine_id] = v.value; }
+  const cut = Date.now() - 30 * DAY;
+  for (const s of st.scans) if (ms(s.created_at) >= cut) D.scans30[s.machine_id] = (D.scans30[s.machine_id] || 0) + 1;
+  D.recentRatings = [...st.ratings].sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 15);
+}
+const Demo = {
+  KEY: 'rs-demo-v1', st: null, admin: false, state: 'demo',
+  async init() {
+    this.load();
+    this.admin = SS.get('rs-admin') === '1';
+    window.addEventListener('storage', (e) => {
+      if (e.key !== this.KEY) return;
+      const seed = this.st && this.st.seed;
+      this.load();
+      if (this.st.seed !== seed) { seen.reports = null; seen.sugs = null; }
+      afterData(); render();
+    });
+  },
+  load() {
+    let st = null;
+    try { st = JSON.parse(LS.get(this.KEY) || 'null'); } catch (e) { st = null; }
+    if (!st || st.v !== 1) { st = seedDemo(); this.st = st; this.save(); } else this.st = st;
+    derive(this.st);
+  },
+  save() { LS.set(this.KEY, JSON.stringify(this.st)); },
+  commit() { this.st.touched = true; this.save(); derive(this.st); },
+  async refresh() { derive(this.st); return true; },
+  async addReport(r) { this.st.reports.push({ id: uid(), ...r, status: 'open', cost_chf: null, staff_note: null, device_id: DEVICE, created_at: nowIso(), resolved_at: null }); this.commit(); },
+  setMine(list, key, id, v) {
+    const i = list.findIndex((x) => x[key] === id && x.device_id === DEVICE);
+    if (i >= 0) list.splice(i, 1);
+    if (v) list.push({ [key]: id, device_id: DEVICE, value: v, created_at: nowIso() });
+    this.commit();
+  },
+  async setVote(id, v) { this.setMine(this.st.votes, 'suggestion_id', id, v); },
+  async setRating(id, v) { this.setMine(this.st.ratings, 'machine_id', id, v); },
+  async addSuggestion(s) {
+    const id = uid();
+    this.st.suggestions.push({ id, ...s, status: 'open', reply: null, device_id: DEVICE, created_at: nowIso(), answered_at: null });
+    this.st.votes.push({ suggestion_id: id, device_id: DEVICE, value: 1, created_at: nowIso() });
+    this.commit(); return id;
+  },
+  async logScan(id) { this.st.scans.push({ machine_id: id, created_at: nowIso() }); this.save(); derive(this.st); },
+  async login({ pin }) { if (String(pin).trim() !== String(CFG.DEMO_PIN)) throw new Error(t('wrongPin')); SS.set('rs-admin', '1'); this.admin = true; },
+  async logout() { SS.del('rs-admin'); this.admin = false; },
+  patch(list, id, p) { const x = list.find((r) => r.id === id); if (!x) throw new Error(t('notAllowed')); Object.assign(x, p); this.commit(); },
+  async updateReport(id, p) { this.patch(this.st.reports, id, p); },
+  async updateSuggestion(id, p) { this.patch(this.st.suggestions, id, p); },
+  async updateRoom(id, p) { this.patch(this.st.rooms, id, p); },
+  async addMachine(m) { if (this.st.machines.some((x) => x.id === m.id)) throw new Error(t('codeTaken')); this.st.machines.push(m); this.commit(); },
+  async reset() { this.st = seedDemo(); this.save(); derive(this.st); seen.reports = null; seen.sugs = null; },
+};
+
+/* Live mode: Supabase (database + realtime + staff login) */
+let lastSync = 0;
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+const Live = {
+  sb: null, admin: false, email: '', state: 'connecting', started: false, sig: '',
+  async init() {
+    if (!this.sb) {
+      if (!window.supabase) await loadScript('vendor/supabase.js');
+      this.sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'rs-auth' } });
+    }
+    await this.checkAdmin();
+    await this.refresh();
+    if (!this.started) { this.started = true; this.subscribe(); startPolling(); }
+  },
+  async q(p) { const { data, error } = await p; if (error) throw new Error(error.message || 'Request failed'); return data; },
+  async refresh() {
+    const sb = this.sb;
+    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent] = await Promise.all([
+      this.q(sb.from('rooms').select('*').order('name')),
+      this.q(sb.from('machines').select('*').order('id')),
+      this.q(sb.from('reports').select('*').order('created_at', { ascending: false }).limit(1000)),
+      this.q(sb.from('suggestions').select('*').order('created_at', { ascending: false }).limit(500)),
+      this.q(sb.from('suggestion_scores').select('*')),
+      this.q(sb.from('machine_scores').select('*')),
+      this.q(sb.from('scan_counts').select('*')),
+      this.q(sb.from('votes').select('suggestion_id,value').eq('device_id', DEVICE)),
+      this.q(sb.from('ratings').select('machine_id,value').eq('device_id', DEVICE)),
+      this.q(sb.from('ratings').select('machine_id,value,created_at').order('created_at', { ascending: false }).limit(15)),
+    ]);
+    lastSync = Date.now();
+    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent]);
+    if (sig === this.sig) return false;
+    this.sig = sig;
+    Object.assign(D, { rooms, machines, reports, suggestions, recentRatings: recent,
+      sugScore: Object.fromEntries(ss.map((x) => [x.suggestion_id, { up: +x.up || 0, down: +x.down || 0 }])),
+      mScore: Object.fromEntries(msc.map((x) => [x.machine_id, { likes: +x.likes || 0, dislikes: +x.dislikes || 0 }])),
+      scans30: Object.fromEntries(sc.map((x) => [x.machine_id, +x.scans_30d || 0])),
+      myVote: Object.fromEntries(myV.map((x) => [x.suggestion_id, x.value])),
+      myRating: Object.fromEntries(myR.map((x) => [x.machine_id, x.value])) });
+    return true;
+  },
+  subscribe() {
+    try {
+      const ch = this.sb.channel('rackscan-live');
+      for (const table of ['reports', 'suggestions', 'votes', 'ratings', 'scans', 'machines', 'rooms']) ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => scheduleRefresh());
+      ch.subscribe((status) => {
+        if (status === 'SUBSCRIBED') this.state = 'live';
+        else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) this.state = 'poll';
+        paintLive();
+      });
+      setTimeout(() => { if (this.state === 'connecting') { this.state = 'poll'; paintLive(); } }, 12000);
+    } catch (e) { this.state = 'poll'; }
+  },
+  async checkAdmin() {
+    const { data } = await this.sb.auth.getSession();
+    const session = data && data.session;
+    if (!session) { this.admin = false; return false; }
+    this.email = (session.user && session.user.email) || '';
+    const res = await this.sb.rpc('is_admin');
+    this.admin = !res.error && res.data === true;
+    return this.admin;
+  },
+  async login({ email, password }) {
+    const { error } = await this.sb.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(error.message);
+    if (!(await this.checkAdmin())) { await this.sb.auth.signOut(); throw new Error(t('notAdmin', { email })); }
+  },
+  async logout() { try { await this.sb.auth.signOut(); } catch (e) { /* already out */ } this.admin = false; },
+  async addReport(r) { await this.q(this.sb.from('reports').insert({ ...r, device_id: DEVICE })); },
+  async setMine(table, key, id, v) {
+    if (v) await this.q(this.sb.from(table).upsert({ [key]: id, device_id: DEVICE, value: v }, { onConflict: key + ',device_id' }));
+    else await this.q(this.sb.from(table).delete().eq(key, id).eq('device_id', DEVICE));
+  },
+  setVote(id, v) { return this.setMine('votes', 'suggestion_id', id, v); },
+  setRating(id, v) { return this.setMine('ratings', 'machine_id', id, v); },
+  async addSuggestion(s) { const id = uid(); await this.q(this.sb.from('suggestions').insert({ id, ...s, device_id: DEVICE })); await this.setVote(id, 1); return id; },
+  async logScan(id) { await this.q(this.sb.from('scans').insert({ machine_id: id })); },
+  async upd(table, id, p) { const d = await this.q(this.sb.from(table).update(p).eq('id', id).select('id')); if (!d || !d.length) throw new Error(t('notAllowed')); },
+  updateReport(id, p) { return this.upd('reports', id, p); },
+  updateSuggestion(id, p) { return this.upd('suggestions', id, p); },
+  updateRoom(id, p) { return this.upd('rooms', id, p); },
+  async addMachine(m) { await this.q(this.sb.from('machines').insert(m)); },
+  async reset() { /* demo only */ },
+};
+const api = LIVE ? Live : Demo;
+
+let pollTimer = null, rtTimer = null;
+function startPolling() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const age = Date.now() - lastSync;
+    if (Live.state === 'live' ? age > 60000 : age > 14000) softRefresh();
+  }, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastSync > 5000) softRefresh(); });
+}
+function scheduleRefresh() { clearTimeout(rtTimer); rtTimer = setTimeout(() => softRefresh(), 300); }
+async function softRefresh(force) {
+  let changed = false;
+  try { changed = await api.refresh(); } catch (e) { return; }
+  if (changed || force) { afterData(); render(); }
+}
+
+/* new reports / ideas arriving while staff watch the dashboard */
+const seen = { reports: null, sugs: null };
+function afterData() {
+  const watching = route().view === 'admin' && api.admin;
+  if (seen.reports && watching) {
+    let n = 0;
+    for (const r of D.reports) if (!seen.reports.has(r.id) && n++ < 3) toast(`<b>${T('newReport')}</b> · ${esc(mName(r.machine_id))} · ${T('type_' + r.type)}`);
+    for (const s of D.suggestions) if (!seen.sugs.has(s.id) && n++ < 3) toast(`<b>${T('newSug')}</b> · ${esc(s.title)}`);
+  }
+  seen.reports = new Set(D.reports.map((r) => r.id));
+  seen.sugs = new Set(D.suggestions.map((s) => s.id));
+}
+
+/* ---------- derived numbers ---------- */
+const machineById = (id) => D.machines.find((m) => m.id === id);
+const roomById = (id) => D.rooms.find((r) => r.id === id);
+const mName = (id) => { const m = machineById(id); return m ? m.name : String(id).toUpperCase(); };
+const openReps = (id) => D.reports.filter((r) => r.status !== 'resolved' && (!id || r.machine_id === id));
+function machineState(id) { const o = openReps(id); return !o.length ? 'ok' : o.some((r) => r.type === 'broken') ? 'down' : 'issue'; }
+const score = (id) => { const s = D.sugScore[id] || { up: 0, down: 0 }; return s.up - s.down; };
+function stats() {
+  const now = Date.now(), open = openReps();
+  const oldest = open.reduce((a, r) => (!a || ms(r.created_at) < ms(a) ? r.created_at : a), null);
+  const downIds = [...new Set(open.filter((r) => r.type === 'broken').map((r) => r.machine_id))];
+  const res = D.reports.filter((r) => r.status === 'resolved' && r.resolved_at);
+  const res90 = res.filter((r) => now - ms(r.resolved_at) <= 90 * DAY);
+  const avgFix = res90.length ? res90.reduce((a, r) => a + Math.max(0, ms(r.resolved_at) - ms(r.created_at)) / HOUR, 0) / res90.length : null;
+  const res12 = res.filter((r) => now - ms(r.resolved_at) <= 365 * DAY);
+  const cost12 = res12.reduce((a, r) => a + (+r.cost_chf || 0), 0);
+  const byM = {};
+  for (const r of res12) { const o = byM[r.machine_id] || (byM[r.machine_id] = { cost: 0, n: 0 }); o.cost += +r.cost_chf || 0; o.n++; }
+  const costRank = Object.entries(byM).filter(([, o]) => o.cost > 0).sort((a, b) => b[1].cost - a[1].cost);
+  let likes = 0, dislikes = 0;
+  for (const k in D.mScore) { likes += D.mScore[k].likes; dislikes += D.mScore[k].dislikes; }
+  const sugOpen = D.suggestions.filter((s) => s.status === 'open');
+  const sugVotes = sugOpen.reduce((a, s) => { const x = D.sugScore[s.id] || { up: 0, down: 0 }; return a + x.up + x.down; }, 0);
+  return { open, oldest, downIds, avgFix, cost12, fixes12: res12.length, byM, costRank, likes, dislikes,
+    sat: likes + dislikes ? Math.round((100 * likes) / (likes + dislikes)) : null, sugOpen, sugVotes };
+}
+
+/* ---------- QR codes ---------- */
+const inFrame = () => { try { return window.top !== window.self; } catch (e) { return true; } };
+const baseUrl = () => (CFG.PUBLIC_URL || location.origin + location.pathname).replace(/#.*$/, '');
+const qrUrl = (id) => baseUrl() + '#q-' + id;
+const urlIsLocal = () => !CFG.PUBLIC_URL && (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(location.hostname) || inFrame());
+function qrSvg(text) {
+  if (typeof window.qrcode !== 'function') return '';
+  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), pad = 4, v = n + pad * 2;
+  let d = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n;) {
+      if (!q.isDark(r, c)) { c++; continue; }
+      let e = c; while (e < n && q.isDark(r, e)) e++;
+      d += `M${c + pad} ${r + pad}h${e - c}v1h-${e - c}z`; c = e;
+    }
+  }
+  return `<svg class="qr" viewBox="0 0 ${v} ${v}" role="img" aria-label="QR code" shape-rendering="crispEdges"><rect width="${v}" height="${v}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* ---------- shared pieces ---------- */
+const langToggle = () => `<div class="lang" role="group" aria-label="Language">${['fr', 'en'].map((l) => `<button type="button" class="${l === lang ? 'on' : ''}" data-act="lang" data-v="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div>`;
+const brand = (href) => `<a class="brand" href="${href}">${LOGO}<span><b>${esc(CFG.APP_NAME)}</b><small>${esc(gymName())}</small></span></a>`;
+const SUG_CLS = { open: '', planned: 'info', done: 'good', not_possible: '' };
+const sugChip = (s) => `<span class="chip ${SUG_CLS[s] || ''}">${T('sst_' + s)}</span>`;
+const kindChip = (k) => `<span class="chip plain">${T('kind_' + k)}</span>`;
+const REP_CLS = { open: 'serious', progress: 'warn', resolved: 'good' };
+const repChip = (s) => `<span class="chip ${REP_CLS[s]}">${T('rst_' + s)}</span>`;
+const M_CLS = { ok: 'good', issue: 'warn', down: 'crit' };
+const mChip = (st) => `<span class="chip ${M_CLS[st]}">${T('mst_' + st)}</span>`;
+function liveBadge() {
+  if (!LIVE) return `<span class="live demo"><i></i>${T('demoBadge')}</span>`;
+  const st = Live.state;
+  return `<span class="live ${st}"><i></i>${T(st === 'live' ? 'live' : st === 'poll' ? 'polling' : 'connecting')}</span>`;
+}
+function paintLive() { document.querySelectorAll('[data-live]').forEach((el) => { el.innerHTML = liveBadge(); }); }
+
+/* ---------- member pages ---------- */
+function sugList(tab) {
+  const a = [...D.suggestions];
+  if (tab === 'new') return a.sort((x, y) => ms(y.created_at) - ms(x.created_at));
+  if (tab === 'answered') return a.filter((s) => s.status !== 'open').sort((x, y) => ms(y.answered_at || y.created_at) - ms(x.answered_at || x.created_at));
+  return a.filter((s) => s.status === 'open' || s.status === 'planned').sort((x, y) => score(y.id) - score(x.id) || ms(y.created_at) - ms(x.created_at));
+}
+function sugCard(s) {
+  const sc = D.sugScore[s.id] || { up: 0, down: 0 }, my = D.myVote[s.id] || 0, id = esc(s.id);
+  return `<li class="sug">
+    <div class="vote" role="group" aria-label="${esc(s.title)}">
+      <button type="button" class="vbtn up ${my === 1 ? 'on' : ''}" data-act="vote" data-id="${id}" data-v="1" aria-pressed="${my === 1}" aria-label="${T('upvote')}">${I.up}</button>
+      <b class="score">${score(s.id)}</b>
+      <button type="button" class="vbtn down ${my === -1 ? 'on' : ''}" data-act="vote" data-id="${id}" data-v="-1" aria-pressed="${my === -1}" aria-label="${T('downvote')}">${I.down}</button>
+    </div>
+    <div>
+      <div class="sug-meta">${kindChip(s.kind)}${s.status !== 'open' ? sugChip(s.status) : ''}<span class="muted">${esc(ago(s.created_at))} · ${T('upDown', { u: sc.up, d: sc.down })}</span></div>
+      <h3>${esc(s.title)}</h3>
+      ${s.details ? `<p>${esc(s.details)}</p>` : ''}
+      ${s.reply ? `<div class="reply"><b>${T('gymReply')}</b>${esc(s.reply)}</div>` : ''}
+    </div>
+  </li>`;
+}
+function machineDirectory() {
+  const groups = D.rooms.map((r) => [r.name, D.machines.filter((m) => m.room_id === r.id)]);
+  const lost = D.machines.filter((m) => !roomById(m.room_id));
+  if (lost.length) groups.push(['—', lost]);
+  return groups.filter((g) => g[1].length).map(([name, list]) => `<div class="room"><h3>${esc(name)}</h3><ul class="mlist">${list.map((m) => `<li><a href="#m-${esc(m.id)}"><span class="code">${esc(m.id.toUpperCase())}</span><span class="mname">${esc(m.name)}</span>${mChip(machineState(m.id))}</a></li>`).join('')}</ul></div>`).join('');
+}
+const memberFoot = () => `<footer class="foot"><p>${T('privacy')}</p><p><a href="#admin">${T('staffLink')}</a>${CFG.GYM_NAME ? '' : ' · ' + T('sample')}</p></footer>`;
+function viewHome() {
+  const list = sugList(ui.homeTab);
+  return `<div class="band"><header class="top">${brand('#home')}${langToggle()}</header>
+    <section class="band-in">
+      <h1>${T('homeTitle')}</h1><p class="lead">${T('homeLead')}</p>
+      <button type="button" class="btn btn-primary btn-big" data-act="openSuggest">${I.plus}<span>${T('suggestBtn')}</span></button>
+      <p class="hint">${I.qr}<span>${T('scanHint')}</span></p>
+    </section></div>
+  <main class="wrap">
+    <div class="sec-head"><h2>${T('boardTitle')}</h2><span class="sample">${T('sample')}</span></div>
+    <div class="tabs" role="tablist">${['top', 'new', 'answered'].map((k) => `<button type="button" role="tab" aria-selected="${ui.homeTab === k}" data-act="homeTab" data-v="${k}">${T('tab_' + k)}</button>`).join('')}</div>
+    <ol class="sugs">${list.length ? list.map(sugCard).join('') : `<li class="empty">${T('noSug')}</li>`}</ol>
+    <div class="sec-head"><h2>${T('machinesTitle')}</h2></div>
+    ${machineDirectory()}
+    ${memberFoot()}
+  </main>
+  ${ui.suggestOpen ? suggestSheet() : ''}`;
+}
+function knownIssues(id) {
+  const open = openReps(id);
+  if (!open.length) return '';
+  return `<div class="known"><h3>${T('knownIssues')}</h3><ul>${open.map((r) => `<li>${TYPE_IC[r.type]}<span><b>${T('type_' + r.type)}</b> · ${esc(ago(r.created_at))}</span>${repChip(r.status)}</li>`).join('')}</ul></div>`;
+}
+function reportBlock(id) {
+  if (ui.sent === id && !ui.reportOpen) {
+    return `<section class="report"><div class="thanks">${I.check}<div><h2>${T('reportThanks')}</h2><p>${T('reportThanksSub')}</p></div></div>${knownIssues(id)}<button type="button" class="btn" data-act="openReport">${I.plus}${T('reportAnother')}</button></section>`;
+  }
+  if (!ui.reportOpen) {
+    return `<section class="report">${knownIssues(id)}<button type="button" class="btn btn-primary btn-big" data-act="openReport">${I.wrench}<span>${T(openReps(id).length ? 'reportAgain' : 'reportBtn')}</span></button></section>`;
+  }
+  return `<section class="report"><form class="card" data-form="report" data-id="${esc(id)}" novalidate>
+    <h2 id="rp-h">${T('whatWrong')}</h2>
+    <div class="types" role="radiogroup" aria-labelledby="rp-h">${['broken', 'part', 'dirty', 'other'].map((k) => `<button type="button" role="radio" class="type" aria-checked="${ui.reportType === k}" data-act="pickType" data-v="${k}">${TYPE_IC[k]}<span>${T('type_' + k)}</span></button>`).join('')}</div>
+    <label class="lbl" for="rp-msg">${T('msgLabel')}</label>
+    <textarea id="rp-msg" name="message" maxlength="280" rows="3" placeholder="${T('msgPh')}"></textarea>
+    ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
+    <div class="row"><button type="button" class="btn" data-act="closeReport">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${T('sendReport')}</button></div>
+  </form></section>`;
+}
+function viewMachine(id) {
+  const m = machineById(id);
+  const head = `<header class="top">${brand('#home')}${langToggle()}</header>`;
+  if (!m) return `${head}<main class="wrap"><section class="plate"><h1>${T('unknownMachine')}</h1><p class="muted">${T('unknownSub')}</p><a class="btn" href="#home">${I.back}${T('backHome')}</a></section></main>`;
+  const room = roomById(m.room_id), st = machineState(id);
+  const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, n = sc.likes + sc.dislikes;
+  return `${head}<main class="wrap">
+    <section class="plate">
+      ${st === 'down' ? '<div class="hazard" aria-hidden="true"></div>' : ''}
+      <div class="plate-top"><span class="code">${esc(id.toUpperCase())}</span><span>${esc(room ? room.name : '')}${room ? ' · ' : ''}${T('cat_' + m.category)}</span></div>
+      <h1>${esc(m.name)}</h1>
+      ${mChip(st)}
+    </section>
+    ${reportBlock(id)}
+    <section class="rate">
+      <h2>${T('rateQ')}</h2>
+      <div class="rate-btns">
+        <button type="button" class="btn rbtn like ${my === 1 ? 'on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="1" aria-pressed="${my === 1}">${I.thumbUp}<span>${T('like')}</span><b>${sc.likes}</b></button>
+        <button type="button" class="btn rbtn dis ${my === -1 ? 'on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="-1" aria-pressed="${my === -1}">${I.thumbDown}<span>${T('dislike')}</span><b>${sc.dislikes}</b></button>
+      </div>
+      ${n ? `<p class="muted small">${T('likesPct', { p: Math.round((100 * sc.likes) / n), n })}</p>` : ''}
+    </section>
+    <a class="idea" href="#home" data-act="ideaFromMachine">${I.bulb}<span>${T('otherIdea')}</span></a>
+    <p class="privacy">${T('privacy')}${CFG.GYM_NAME ? '' : ' · ' + T('sample')}</p>
+  </main>`;
+}
+function suggestSheet() {
+  return `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sg-h">
+    <form data-form="suggest" novalidate>
+      <div class="sheet-head"><h2 id="sg-h">${T('suggestTitle')}</h2><button type="button" class="icon-btn" data-act="closeSheet" aria-label="${T('close')}">${I.x}</button></div>
+      <label class="lbl" for="sg-title">${T('fTitle')}</label>
+      <input id="sg-title" name="title" maxlength="80" autocomplete="off" placeholder="${T('fTitlePh')}">
+      <div id="sg-similar"></div>
+      <div class="lbl" id="sg-kind">${T('fKind')}</div>
+      <div class="seg" role="radiogroup" aria-labelledby="sg-kind">${['equipment', 'improvement'].map((k) => `<button type="button" role="radio" aria-checked="${ui.sugKind === k}" data-act="sugKind" data-v="${k}">${T('kind_' + k)}</button>`).join('')}</div>
+      <label class="lbl" for="sg-details">${T('fDetails')}</label>
+      <textarea id="sg-details" name="details" maxlength="280" rows="3"></textarea>
+      ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-act="closeSheet">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${T('send')}</button></div>
+    </form></div></div>`;
+}
+const STOP = new Set('plus pour avec dans sans sous moins tres bien autre autres comme leur leurs nous vous elle elles cette ces des les une more with from that this have some less than into also much very what when would could should there their about other machine machines salle'.split(' '));
+function findSimilar(q) {
+  const words = norm(q).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w));
+  if (!words.length) return [];
+  return D.suggestions.map((s) => {
+    const hay = norm(s.title + ' ' + (s.details || ''));
+    return [words.filter((w) => hay.includes(w.slice(0, Math.max(4, w.length - 2)))).length, s];
+  }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || score(b[1].id) - score(a[1].id)).slice(0, 3).map((x) => x[1]);
+}
+function updateSimilar(q) {
+  const box = document.getElementById('sg-similar');
+  if (!box) return;
+  const list = q.trim().length >= 3 ? findSimilar(q) : [];
+  box.innerHTML = list.length ? `<div class="similar"><p>${T('similarHead')}</p>${list.map((s) => `<button type="button" class="sim" data-act="voteSimilar" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><b>${I.up}${score(s.id)}</b></button>`).join('')}</div>` : '';
+}
+
+/* ---------- staff dashboard ---------- */
+function viewLogin() {
+  return `<div class="login"><div class="login-in">
+    ${brand('#home')}
+    <form class="card" data-form="login" novalidate>
+      <h1>${T('login')}</h1><p class="muted">${T('loginSub')}</p>
+      ${LIVE ? `<label class="lbl" for="lg-email">${T('email')}</label><input id="lg-email" name="email" type="email" autocomplete="username">
+        <label class="lbl" for="lg-pass">${T('password')}</label><input id="lg-pass" name="password" type="password" autocomplete="current-password">`
+        : `<label class="lbl" for="lg-pin">${T('pin')}</label><input id="lg-pin" name="pin" inputmode="numeric" autocomplete="off" placeholder="••••"><p class="muted small">${T('demoPin', { pin: CFG.DEMO_PIN })}</p>`}
+      ${ui.loginErr ? `<p class="err" role="alert">${esc(ui.loginErr)}</p>` : ''}
+      <div class="row"><button type="submit" class="btn btn-primary btn-big"${ui.busy ? ' disabled' : ''}>${T('signIn')}</button></div>
+    </form>
+    <div class="login-foot">${langToggle()}<a href="#home">${T('memberView')}</a></div>
+  </div></div>`;
+}
+function adminTop() {
+  return `<header class="atop">${brand('#admin')}<span data-live>${liveBadge()}</span><span class="sp"></span>
+    <a class="alink" href="#home" aria-label="${T('memberView')}">${I.ext}<span>${T('memberView')}</span></a>${langToggle()}
+    <button type="button" class="alink" data-act="logout" aria-label="${T('logout')}">${I.out}<span>${T('logout')}</span></button></header>`;
+}
+function adminTabs(tab) {
+  const tabs = [['overview', ''], ['reports', openReps().length], ['suggestions', D.suggestions.filter((s) => s.status === 'open').length], ['machines', D.machines.length], ['rooms', D.rooms.length]];
+  return `<nav class="atabs" aria-label="${T('pageAdmin')}">${tabs.map(([k, n]) => `<a href="#admin${k === 'overview' ? '' : '-' + k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="page"' : ''}>${T('t_' + k)}${n !== '' ? `<span class="count">${n}</span>` : ''}</a>`).join('')}</nav>`;
+}
+function viewAdmin(tab) {
+  if (!api.admin) return viewLogin();
+  const body = tab === 'reports' ? viewReports() : tab === 'suggestions' ? viewSugAdmin() : tab === 'machines' ? viewMachinesAdmin() : tab === 'rooms' ? viewRooms() : viewOverview();
+  return `${adminTop()}<main class="dash">${adminTabs(tab)}${body}</main>${modalHtml()}`;
+}
+const tile = (lab, val, sub, cls = '') => `<div class="tile ${cls}"><span class="lab">${esc(lab)}</span><span class="val">${esc(val)}</span><span class="sub">${esc(sub)}</span></div>`;
+const barRow = (label, frac, val, tip) => `<div class="brow" tabindex="0" data-tip="${esc(tip)}"><span class="bl">${esc(label)}</span><span class="track"><span class="bar" style="width:${Math.max(0.5, frac * 100).toFixed(1)}%"></span></span><span class="bv">${esc(val)}</span></div>`;
+function viewOverview() {
+  const k = stats();
+  const nOpen = k.open.length, nDown = k.downIds.length;
+  let h1 = nOpen ? t(nOpen === 1 ? 'hl_issue1' : 'hl_issues', { n: nOpen }) : t('hl_none');
+  if (nDown) h1 += ' · ' + t(nDown === 1 ? 'hl_down1' : 'hl_downN', { n: nDown });
+  const top = k.costRank[0];
+  return `<section class="ov-head"><div><h1>${esc(h1)}</h1>${top ? `<p class="lead">${T('sub_cost', { m: mName(top[0]), c: chf(top[1].cost) })}</p>` : ''}</div>${LIVE ? '' : `<span class="sample">${T('sample')}</span>`}</section>
+  <section class="kpis">
+    ${tile(t('k_open'), String(nOpen), k.oldest ? t('k_open_sub', { t: ago(k.oldest) }) : '—', 'hero')}
+    ${tile(t('k_down'), String(nDown), nDown ? k.downIds.map(mName).join(', ') : t('none'))}
+    ${tile(t('k_fix'), k.avgFix == null ? '—' : dur(k.avgFix), t('k_fix_sub'))}
+    ${tile(t('k_cost'), chf(k.cost12), t('k_cost_sub', { n: k.fixes12 }))}
+    ${tile(t('k_sat'), k.sat == null ? '—' : num(k.sat) + (lang === 'fr' ? ' %' : '%'), t('k_sat_sub', { n: num(k.likes + k.dislikes) }))}
+    ${tile(t('k_sug'), String(k.sugOpen.length), t('k_sug_sub', { n: num(k.sugVotes) }))}
+  </section>
+  <section class="grid2">
+    <div class="card"><div class="card-h"><h2>${T('attention')}</h2><a href="#admin-reports">${T('seeAll')}</a></div>${attentionList()}</div>
+    <div class="card"><div class="card-h"><h2>${T('feed')}</h2><span data-live>${liveBadge()}</span></div>${feedList()}</div>
+  </section>
+  <section class="grid2">
+    <div class="card"><div class="card-h"><h2>${T('costByMachine')}</h2><span class="muted small">${T('last12m')}</span></div>${costBars(k)}</div>
+    <div class="card"><div class="card-h"><h2>${T('perWeek')}</h2><span class="muted small">${T('last12w')}</span></div>${weekCols()}</div>
+  </section>
+  <section class="grid2">
+    <div class="card"><div class="card-h"><h2>${T('sentiment')}</h2></div>${sentiment()}</div>
+    <div class="card"><div class="card-h"><h2>${T('byType')}</h2><span class="muted small">${T('last90d')}</span></div>${typeBars()}</div>
+  </section>
+  <section class="grid2">
+    <div class="card"><div class="card-h"><h2>${T('topRequests')}</h2><a href="#admin-suggestions">${T('seeAll')}</a></div>${topRequests()}</div>
+    <div class="card"><div class="card-h"><h2>${T('scansTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${scanBars()}</div>
+  </section>
+  ${LIVE ? '' : `<div class="demo-note"><p>${T('demoNote')}</p><button type="button" class="btn btn-sm" data-act="resetDemo">${T(ui.resetArm ? 'resetConfirm' : 'resetDemo')}</button></div>`}`;
+}
+function repActions(r, primary) {
+  const id = esc(r.id);
+  return `<div class="acts">${r.status === 'open' ? `<button type="button" class="btn btn-sm" data-act="startRep" data-id="${id}">${T('start')}</button>` : ''}${r.status !== 'resolved'
+    ? `<button type="button" class="btn btn-sm ${primary ? 'btn-primary' : ''}" data-act="fixRep" data-id="${id}">${I.check}${T('markFixed')}</button>`
+    : `<button type="button" class="btn btn-sm" data-act="reopenRep" data-id="${id}">${T('reopen')}</button>`}</div>`;
+}
+function attentionList() {
+  const open = openReps().sort((a, b) => (b.type === 'broken') - (a.type === 'broken') || ms(a.created_at) - ms(b.created_at));
+  if (!open.length) return `<p class="empty">${I.check}${T('allGood')}</p>`;
+  return `<ul class="att">${open.slice(0, 6).map((r) => {
+    const m = machineById(r.machine_id), room = m && roomById(m.room_id);
+    return `<li class="${r.type === 'broken' ? 'down' : ''}">
+      <div class="att-top"><span class="code">${esc(r.machine_id.toUpperCase())}</span><b>${esc(mName(r.machine_id))}</b>${repChip(r.status)}</div>
+      <div class="att-meta">${TYPE_IC[r.type]}<span>${T('type_' + r.type)} · ${esc(ago(r.created_at))}${room ? ' · ' + esc(room.name) : ''}</span></div>
+      ${r.message ? `<p class="att-msg">“${esc(r.message)}”</p>` : ''}${r.staff_note ? `<p class="att-note">${esc(r.staff_note)}</p>` : ''}
+      ${repActions(r, true)}</li>`;
+  }).join('')}</ul>${open.length > 6 ? `<a class="more" href="#admin-reports">${T('seeAll')} (${open.length})</a>` : ''}`;
+}
+function feedList() {
+  const ev = [];
+  for (const r of D.reports) {
+    ev.push({ at: r.created_at, k: 'r', h: `<b>${T('ev_report')}</b> · ${esc(mName(r.machine_id))}, ${esc(t('type_' + r.type).toLowerCase())}` });
+    if (r.status === 'resolved' && r.resolved_at) ev.push({ at: r.resolved_at, k: 'f', h: `<b>${T('ev_fixed')}</b> · ${esc(mName(r.machine_id))}${+r.cost_chf > 0 ? ', ' + esc(chf(r.cost_chf)) : ''}` });
+  }
+  for (const s of D.suggestions) {
+    ev.push({ at: s.created_at, k: 's', h: `<b>${T('ev_sug')}</b> · ${esc(s.title)}` });
+    if (s.answered_at && s.status !== 'open') ev.push({ at: s.answered_at, k: 'a', h: `<b>${T('ev_answer')}</b> · ${esc(s.title)}, ${esc(t('sst_' + s.status).toLowerCase())}` });
+  }
+  for (const x of D.recentRatings) ev.push({ at: x.created_at, k: x.value > 0 ? 'l' : 'd', h: `<b>${T(x.value > 0 ? 'ev_like' : 'ev_dislike')}</b> · ${esc(mName(x.machine_id))}` });
+  ev.sort((a, b) => ms(b.at) - ms(a.at));
+  const icon = { r: I.alert, f: I.check, s: I.bulb, a: I.bulb, l: I.thumbUp, d: I.thumbDown };
+  return `<ul class="feed">${ev.slice(0, 11).map((e) => `<li><span class="ic ${e.k}">${icon[e.k]}</span><span>${e.h}</span><time datetime="${esc(e.at)}">${esc(ago(e.at))}</time></li>`).join('')}</ul>`;
+}
+function costBars(k) {
+  const rows = k.costRank.slice(0, 8);
+  if (!rows.length) return `<p class="empty">—</p>`;
+  const max = rows[0][1].cost, top = rows[0];
+  return `<div class="bars">${rows.map(([id, o]) => barRow(mName(id), o.cost / max, chf(o.cost), t('costTip', { m: mName(id), c: chf(o.cost), n: o.n }))).join('')}</div>
+    <p class="insight">${I.alert}<span>${T('costNote', { m: mName(top[0]), c: chf(top[1].cost), n: top[1].n, p: Math.round((100 * top[1].cost) / (k.cost12 || 1)) })}</span></p>`;
+}
+const startOfWeek = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const niceMax = (m) => { for (const s of [2, 4, 6, 8, 10, 12, 16, 20, 30, 40, 50, 60, 80, 100]) if (m <= s) return s; return Math.ceil(m / 50) * 50; };
+function weekCols() {
+  const start = startOfWeek(new Date()), weeks = [];
+  for (let i = 11; i >= 0; i--) { const s = new Date(start); s.setDate(s.getDate() - 7 * i); weeks.push({ s, n: 0 }); }
+  for (const r of D.reports) {
+    const x = ms(r.created_at);
+    for (let i = 11; i >= 0; i--) if (x >= weeks[i].s.getTime()) { weeks[i].n++; break; }
+  }
+  const max = Math.max(...weeks.map((w) => w.n)), top = niceMax(Math.max(1, max)), last = 11;
+  return `<div class="cc">
+    <div class="cc-y" aria-hidden="true"><span style="bottom:100%">${top}</span><span style="bottom:50%">${top / 2}</span><span style="bottom:0">0</span></div>
+    <div class="cc-plot"><span class="gl" style="top:0"></span><span class="gl" style="top:50%"></span>
+      <div class="cc-cols">${weeks.map((w, i) => { const lab = t('weekTip', { d: dShort(w.s), n: w.n }); return `<button type="button" class="ccol" data-tip="${esc(lab)}" aria-label="${esc(lab)}"><span class="ccb" style="height:${((100 * w.n) / top).toFixed(1)}%">${(i === last || (w.n === max && max > 0)) ? `<b>${w.n}</b>` : ''}</span></button>`; }).join('')}</div>
+    </div>
+    <div class="cc-x" aria-hidden="true">${weeks.map((w, i) => `<span>${i % 3 === 2 ? esc(dShort(w.s)) : ''}</span>`).join('')}</div>
+  </div>`;
+}
+function sentiment() {
+  const rows = D.machines.map((m) => { const s = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = s.likes + s.dislikes; return { m, likes: s.likes, dislikes: s.dislikes, n, p: n ? s.likes / n : 0 }; })
+    .filter((r) => r.n >= 5).sort((a, b) => b.p - a.p || b.n - a.n);
+  if (!rows.length) return `<p class="empty">—</p>`;
+  const split = rows.length > 8, pick = split ? [...rows.slice(0, 4), ...rows.slice(-4)] : rows;
+  const max = Math.max(1, ...pick.map((r) => Math.max(r.likes, r.dislikes)));
+  const row = (r) => `<div class="drow" tabindex="0" data-tip="${esc(t('sentTip', { m: r.m.name, l: r.likes, d: r.dislikes, p: Math.round(r.p * 100) }))}"><span class="dl">${esc(r.m.name)}</span><span class="dneg"><i style="width:${((100 * r.dislikes) / max).toFixed(1)}%"></i></span><span class="dpos"><i style="width:${((100 * r.likes) / max).toFixed(1)}%"></i></span><span class="dp">${Math.round(r.p * 100)}%</span></div>`;
+  return `<div class="legend"><span><i class="sw pos"></i>${T('likes')}</span><span><i class="sw neg"></i>${T('dislikes')}</span></div>
+    <div class="dv">${split ? `<div class="dv-h">${T('mostLiked')}</div>${pick.slice(0, 4).map(row).join('')}<div class="dv-h">${T('leastLiked')}</div>${pick.slice(4).map(row).join('')}` : pick.map(row).join('')}</div>`;
+}
+function typeBars() {
+  const cut = Date.now() - 90 * DAY, c = { broken: 0, part: 0, dirty: 0, other: 0 };
+  for (const r of D.reports) if (ms(r.created_at) >= cut && c[r.type] != null) c[r.type]++;
+  const max = Math.max(1, ...Object.values(c));
+  return `<div class="bars">${Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => barRow(t('type_' + k), n / max, String(n), `${t('type_' + k)} · ${n}`)).join('')}</div>`;
+}
+function topRequests() {
+  const list = D.suggestions.filter((s) => s.status === 'open' || s.status === 'planned').sort((a, b) => score(b.id) - score(a.id)).slice(0, 5);
+  if (!list.length) return `<p class="empty">—</p>`;
+  return `<ol class="req">${list.map((s, i) => { const sc = D.sugScore[s.id] || { up: 0, down: 0 }; return `<li><span class="rk">${i + 1}</span><span class="rt"><b>${esc(s.title)}</b><span class="muted small">${T('upDown', { u: sc.up, d: sc.down })}</span></span>${sugChip(s.status)}</li>`; }).join('')}</ol>`;
+}
+function scanBars() {
+  const rows = D.machines.map((m) => [m, D.scans30[m.id] || 0]).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return '';
+  const max = Math.max(1, rows[0][1]), least = rows[rows.length - 1];
+  return `<div class="bars">${rows.slice(0, 8).map(([m, n]) => barRow(m.name, n / max, num(n), `${m.name} · ${n}`)).join('')}</div>
+    <p class="muted small note">${T('scansNote', { m: least[0].name, n: least[1] })}</p>`;
+}
+function viewReports() {
+  const counts = { todo: openReps().length, progress: D.reports.filter((r) => r.status === 'progress').length, resolved: D.reports.filter((r) => r.status === 'resolved').length, all: D.reports.length };
+  const q = norm(ui.repQuery.trim()), f = ui.repFilter;
+  const rows = D.reports.filter((r) => (f === 'all' ? true : f === 'todo' ? r.status !== 'resolved' : r.status === f))
+    .filter((r) => !q || norm([mName(r.machine_id), r.machine_id, r.message, r.staff_note].join(' ')).includes(q)).slice(0, 200);
+  return `<div class="toolbar"><div class="tabs" role="tablist">${['todo', 'progress', 'resolved', 'all'].map((k) => `<button type="button" role="tab" aria-selected="${f === k}" data-act="repFilter" data-v="${k}">${T('f_' + k)}<span class="count">${counts[k]}</span></button>`).join('')}</div>
+    <input id="rep-q" class="search" type="search" placeholder="${T('searchPh')}" aria-label="${T('searchPh')}" value="${esc(ui.repQuery)}"></div>
+  <div class="card flush">${rows.length ? `<table class="tbl stack"><thead><tr><th>${T('when')}</th><th>${T('machine')}</th><th>${T('problem')}</th><th>${T('message')}</th><th>${T('status')}</th><th class="num">${T('cost')}</th><th><span class="sr">${T('actions')}</span></th></tr></thead><tbody>${rows.map((r) => {
+    const m = machineById(r.machine_id), room = m && roomById(m.room_id);
+    return `<tr><td class="nowrap">${esc(ago(r.created_at))}</td><td><b>${esc(mName(r.machine_id))}</b><br><span class="muted small">${esc(r.machine_id.toUpperCase())}${room ? ' · ' + esc(room.name) : ''}</span></td><td>${T('type_' + r.type)}</td><td>${r.message ? esc(r.message) : '<span class="muted">—</span>'}${r.staff_note ? `<br><span class="muted small">${esc(r.staff_note)}</span>` : ''}</td><td>${repChip(r.status)}</td><td class="num">${r.status === 'resolved' && r.cost_chf != null ? esc(chf(r.cost_chf)) : ''}</td><td>${repActions(r, false)}</td></tr>`;
+  }).join('')}</tbody></table>` : `<p class="empty">${T('noReports')}</p>`}</div>`;
+}
+function viewSugAdmin() {
+  const list = [...D.suggestions].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || score(b.id) - score(a.id));
+  return `<p class="muted lead-s">${T('sugAdminLead')}</p><div class="sa">${list.map((s) => {
+    const sc = D.sugScore[s.id] || { up: 0, down: 0 }, id = esc(s.id);
+    return `<form class="card sa-item" data-form="sugAdmin" data-id="${id}">
+      <div class="sa-score"><b>${score(s.id)}</b><span>${T('upN', { n: sc.up })}</span><span>${T('downN', { n: sc.down })}</span></div>
+      <div class="sa-main">
+        <div class="sug-meta">${kindChip(s.kind)}${sugChip(s.status)}<span class="muted">${esc(ago(s.created_at))}</span></div>
+        <h3>${esc(s.title)}</h3>${s.details ? `<p class="muted">${esc(s.details)}</p>` : ''}
+        <div class="sa-form">
+          <label class="sr" for="sa-st-${id}">${T('status')}</label>
+          <select id="sa-st-${id}" name="status">${['open', 'planned', 'done', 'not_possible'].map((k) => `<option value="${k}"${s.status === k ? ' selected' : ''}>${T('sst_' + k)}</option>`).join('')}</select>
+          <label class="sr" for="sa-rp-${id}">${T('publicReply')}</label>
+          <input id="sa-rp-${id}" name="reply" maxlength="280" placeholder="${T('replyPh')}" value="${esc(s.reply || '')}">
+          <button type="submit" class="btn btn-primary">${T('save')}</button>
+        </div>
+      </div></form>`;
+  }).join('')}</div>`;
+}
+function viewMachinesAdmin() {
+  const k = stats();
+  const rows = [...D.machines].sort((a, b) => String(a.room_id).localeCompare(String(b.room_id)) || a.id.localeCompare(b.id));
+  return `<div class="toolbar"><div class="row" style="margin:0"><a class="btn btn-primary" href="#qr-sheet">${I.print}${T('printQr')}</a><button type="button" class="btn" data-act="addMachine">${I.plus}${T('addMachine')}</button></div></div>
+  <div class="card flush"><table class="tbl stack"><thead><tr><th>${T('machine')}</th><th>${T('room')}</th><th>${T('status')}</th><th class="num">${T('rating')}</th><th class="num">${T('scans30')}</th><th class="num">${T('repairs12')}</th><th class="num">${T('cost12')}</th><th><span class="sr">QR</span></th></tr></thead><tbody>${rows.map((m) => {
+    const s = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = s.likes + s.dislikes, c = k.byM[m.id], room = roomById(m.room_id), id = esc(m.id);
+    return `<tr><td><span class="code">${esc(m.id.toUpperCase())}</span> <b>${esc(m.name)}</b></td><td>${esc(room ? room.name : '—')}</td><td>${mChip(machineState(m.id))}</td><td class="num">${n ? Math.round((100 * s.likes) / n) + '%' : '—'} <span class="muted small">(${n})</span></td><td class="num">${num(D.scans30[m.id] || 0)}</td><td class="num">${c ? c.n : 0}</td><td class="num">${esc(chf(c ? c.cost : 0))}</td><td><div class="acts"><button type="button" class="btn btn-sm" data-act="showQr" data-id="${id}">${I.qr}QR</button><a class="btn btn-sm" href="#m-${id}">${T('openPage')}</a></div></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+const FIELD = { area: ['area_m2', 'm²', 1], freeArea: ['free_m2', 'm²', 1], floorLoad: ['floor_load', 'kg/m²', 10], power: ['power_free', '', 1], ceiling: ['ceiling_m', 'm', 0.1] };
+function viewRooms() {
+  return `<p class="muted lead-s">${T('roomsLead')}</p><div class="rooms">${D.rooms.map((r) => {
+    const list = D.machines.filter((m) => m.room_id === r.id), op = openReps().filter((x) => list.some((m) => m.id === x.machine_id)).length, rid = esc(r.id);
+    return `<form class="card" data-form="room" data-id="${rid}">
+      <div class="card-h"><h2>${esc(r.name)}</h2><span class="muted small">${T('machinesN', { n: list.length })}${op ? ' · ' + T('openN', { n: op }) : ''}</span></div>
+      <div class="cons">${Object.entries(FIELD).map(([key, [col, unit, step]]) => `<label for="rm-${rid}-${key}">${T(key)}<span class="unit"><input id="rm-${rid}-${key}" name="${key}" type="number" inputmode="decimal" min="0" step="${step}" value="${esc(r[col] ?? '')}"><span>${unit}</span></span></label>`).join('')}</div>
+      <label class="lbl" for="rm-${rid}-notes">${T('notes')}</label>
+      <textarea id="rm-${rid}-notes" name="notes" rows="3" maxlength="400">${esc(r.notes || '')}</textarea>
+      <div class="chips">${list.map((m) => `<a class="chip plain" href="#m-${esc(m.id)}">${esc(m.name)}</a>`).join('')}</div>
+      <div class="row"><button type="submit" class="btn btn-primary">${T('save')}</button></div>
+    </form>`;
+  }).join('')}</div>`;
+}
+function modalHtml() {
+  const md = ui.modal;
+  if (!md) return '';
+  const shell = (title, inner) => `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="md-h"><div class="sheet-head"><h2 id="md-h">${title}</h2><button type="button" class="icon-btn" data-act="closeModal" aria-label="${T('close')}">${I.x}</button></div>${inner}</div></div>`;
+  if (md.kind === 'fix') {
+    const r = D.reports.find((x) => x.id === md.id);
+    if (!r) return '';
+    return shell(T('closeReport'), `<form data-form="fix" data-id="${esc(r.id)}" novalidate>
+      <p class="muted">${esc(mName(r.machine_id))} · ${T('type_' + r.type)} · ${esc(ago(r.created_at))}</p>${r.message ? `<p>“${esc(r.message)}”</p>` : ''}
+      <label class="lbl" for="fx-cost">${T('repairCost')}</label><span class="unit"><input id="fx-cost" name="cost" type="number" inputmode="decimal" min="0" step="5" placeholder="0"><span>CHF</span></span>
+      <label class="lbl" for="fx-note">${T('staffNote')}</label><textarea id="fx-note" name="note" rows="2" maxlength="280">${esc(r.staff_note || '')}</textarea>
+      <div class="row"><button type="button" class="btn" data-act="closeModal">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${I.check}${T('markFixed')}</button></div></form>`);
+  }
+  if (md.kind === 'qr') {
+    const m = machineById(md.id);
+    if (!m) return '';
+    const url = qrUrl(m.id);
+    return shell(esc(m.name), `<p class="muted">${T('qrFor')}</p><div class="qr-big">${qrSvg(url)}</div><p class="qr-url"><code>${esc(url)}</code></p>
+      ${urlIsLocal() ? `<p class="warnbox">${T('qrWarnLocal')}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-act="copyLink" data-url="${esc(url)}">${I.copy}${T('copyLink')}</button><a class="btn btn-primary grow" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div>`);
+  }
+  if (md.kind === 'addMachine') {
+    return shell(T('addMachine'), `<form data-form="addMachine" novalidate>
+      <label class="lbl" for="am-name">${T('mName')}</label><input id="am-name" name="name" maxlength="60" autocomplete="off">
+      <label class="lbl" for="am-code">${T('mCode')}</label><input id="am-code" name="code" maxlength="24" autocomplete="off" autocapitalize="off">
+      <label class="lbl" for="am-cat">${T('mCat')}</label><select id="am-cat" name="category">${['strength', 'free', 'cardio'].map((c) => `<option value="${c}">${T('cat_' + c)}</option>`).join('')}</select>
+      <label class="lbl" for="am-room">${T('room')}</label><select id="am-room" name="room">${D.rooms.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
+      ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-act="closeModal">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${T('addMachine')}</button></div></form>`);
+  }
+  return '';
+}
+function viewQrSheet() {
+  return `<header class="atop noprint">${brand('#admin')}<span class="sp"></span><a class="alink" href="#admin-machines">${I.back}<span>${T('backDash')}</span></a>${langToggle()}</header>
+  <main class="qr-sheet">
+    <div class="qr-intro noprint"><h1>${T('printQr')}</h1><p class="muted">${T('printTip')}</p>${urlIsLocal() ? `<p class="warnbox">${T('qrWarnLocal')}</p>` : ''}
+      <div class="row"><button type="button" class="btn btn-primary" data-act="print">${I.print}${T('print')}</button></div></div>
+    <div class="stickers">${D.machines.map((m) => `<div class="sticker">
+      <div class="st-top">${LOGO}<b>${esc(CFG.APP_NAME)}</b><span>${esc(gymName())}</span></div>
+      ${qrSvg(qrUrl(m.id))}
+      <div class="st-name">${esc(m.name)}</div><div class="st-code">${esc(m.id.toUpperCase())}</div>
+      <div class="st-lines"><span>${esc(STICKER.fr)}</span><span>${esc(STICKER.en)}</span></div></div>`).join('')}</div>
+  </main>`;
+}
+function viewBoot() {
+  if (ui.bootErr) return `<div class="boot"><div class="card"><h2>${T('loadErr')}</h2><p class="muted small">${esc(ui.bootErr)}</p><button type="button" class="btn btn-primary" data-act="retry">${T('retry')}</button></div></div>`;
+  return `<div class="boot">${LOGO}<span>${T('loading')}</span></div>`;
+}
+
+/* ---------- routing and rendering ---------- */
+function route() {
+  const h = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  if (h.startsWith('m-')) return { view: 'machine', id: h.slice(2), key: h };
+  if (h.startsWith('q-')) return { view: 'machine', id: h.slice(2), key: 'm-' + h.slice(2), scan: true };
+  if (h === 'admin' || h.startsWith('admin-')) return { view: 'admin', tab: h.slice(6) || 'overview', key: h };
+  if (h === 'qr-sheet') return { view: 'qr', key: h };
+  return { view: 'home', key: 'home' };
+}
+let lastKey = '';
+function keepInputs(fn) {
+  const vals = {};
+  app.querySelectorAll('input[id],textarea[id],select[id]').forEach((el) => { vals[el.id] = el.value; });
+  const ae = document.activeElement, aid = ae && ae.id && app.contains(ae) ? ae.id : null;
+  let s0 = null, s1 = null;
+  try { s0 = ae.selectionStart; s1 = ae.selectionEnd; } catch (e) { /* not a text field */ }
+  fn();
+  for (const id in vals) { const el = document.getElementById(id); if (el && el.value !== vals[id]) el.value = vals[id]; }
+  if (aid) { const el = document.getElementById(aid); if (el) { try { el.focus({ preventScroll: true }); if (s0 != null && el.setSelectionRange) el.setSelectionRange(s0, s1); } catch (e) { /* ignore */ } } }
+}
+function render() {
+  const r = route();
+  const html = ui.boot ? viewBoot() : r.view === 'machine' ? viewMachine(r.id) : r.view === 'admin' ? viewAdmin(r.tab) : r.view === 'qr' ? viewQrSheet() : viewHome();
+  if (r.key === lastKey) keepInputs(() => { app.innerHTML = html; });
+  else { app.innerHTML = html; window.scrollTo(0, 0); }
+  lastKey = ui.boot ? '' : r.key;
+  document.documentElement.lang = lang;
+  document.body.classList.toggle('lock', !!app.querySelector('.modal'));
+  const m = r.view === 'machine' && machineById(r.id);
+  document.title = `${m ? m.name : t(r.view === 'admin' ? 'pageAdmin' : r.view === 'qr' ? 'pageQr' : 'pageHome')} · ${CFG.APP_NAME}`;
+  const sg = document.getElementById('sg-title');
+  if (sg && sg.value) updateSimilar(sg.value);
+}
+function onRoute() {
+  const r = route();
+  if (r.scan && !ui.boot) {
+    const k = 'rs-scan-' + r.id;
+    if (!SS.get(k) && machineById(r.id)) { SS.set(k, '1'); api.logScan(r.id).catch(() => {}); }
+    try { history.replaceState(null, '', '#m-' + r.id); } catch (e) { /* keep #q- */ }
+  }
+  if (r.key !== lastKey) {
+    Object.assign(ui, { reportOpen: false, reportType: null, sent: null, modal: null, formErr: '', suggestOpen: false, busy: false });
+    if (r.view === 'home' && ui.openSuggestOnHome) { ui.suggestOpen = true; ui.openSuggestOnHome = false; }
+  }
+  render();
+  if (ui.suggestOpen) focusLater('#sg-title');
+}
+const focusLater = (sel) => setTimeout(() => { const el = app.querySelector(sel); if (el) el.focus(); }, 30);
+function toast(html, kind = '') {
+  const box = document.getElementById('toasts'), el = document.createElement('div');
+  el.className = 'toast ' + kind; el.innerHTML = html; box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.remove(), 5000);
+}
+
+/* ---------- actions ---------- */
+async function doVote(id, v, force) {
+  const cur = D.myVote[id] || 0, next = force ? v : cur === v ? 0 : v;
+  if (next === cur) return;
+  const s = D.sugScore[id] || (D.sugScore[id] = { up: 0, down: 0 });
+  if (cur === 1) s.up--; if (cur === -1) s.down--; if (next === 1) s.up++; if (next === -1) s.down++;
+  if (next) D.myVote[id] = next; else delete D.myVote[id];
+  render();
+  try { await api.setVote(id, next); } catch (e) { toast(T('netErr'), 'err'); }
+  softRefresh(true);
+}
+async function doRate(id, v) {
+  const cur = D.myRating[id] || 0, next = cur === v ? 0 : v;
+  const s = D.mScore[id] || (D.mScore[id] = { likes: 0, dislikes: 0 });
+  if (cur === 1) s.likes--; if (cur === -1) s.dislikes--; if (next === 1) s.likes++; if (next === -1) s.dislikes++;
+  if (next) D.myRating[id] = next; else delete D.myRating[id];
+  render();
+  try { await api.setRating(id, next); } catch (e) { toast(T('netErr'), 'err'); }
+  softRefresh(true);
+}
+async function adminDo(fn, okMsg) {
+  ui.busy = true;
+  try { await fn(); await softRefresh(true); if (okMsg) toast(esc(okMsg)); return true; }
+  catch (e) { toast(esc((e && e.message) || t('netErr')), 'err'); return false; }
+  finally { ui.busy = false; render(); }
+}
+const ACT = {
+  lang: (el) => {
+    lang = el.dataset.v; LS.set('rs-lang', lang);
+    if (!LIVE && Demo.st && !Demo.st.touched && Demo.st.lang !== lang) { Demo.reset(); afterData(); }
+    render();
+  },
+  homeTab: (el) => { ui.homeTab = el.dataset.v; render(); },
+  openSuggest: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  closeSheet: () => { ui.suggestOpen = false; ui.formErr = ''; render(); },
+  backdrop: (el, e) => { if (e.target === el) { ui.suggestOpen = false; ui.modal = null; ui.formErr = ''; render(); } },
+  sugKind: (el) => { ui.sugKind = el.dataset.v; render(); },
+  vote: (el) => doVote(el.dataset.id, +el.dataset.v),
+  voteSimilar: (el) => { ui.suggestOpen = false; ui.homeTab = 'top'; doVote(el.dataset.id, 1, true); toast(T('voteCounted')); },
+  openReport: () => { ui.reportOpen = true; ui.reportType = null; ui.formErr = ''; render(); },
+  closeReport: () => { ui.reportOpen = false; ui.reportType = null; ui.formErr = ''; render(); },
+  pickType: (el) => { ui.reportType = el.dataset.v; ui.formErr = ''; render(); },
+  rate: (el) => doRate(el.dataset.id, +el.dataset.v),
+  ideaFromMachine: () => { ui.openSuggestOnHome = true; location.hash = '#home'; },
+  logout: async () => { await api.logout(); render(); },
+  startRep: (el) => adminDo(() => api.updateReport(el.dataset.id, { status: 'progress' })),
+  fixRep: (el) => { ui.modal = { kind: 'fix', id: el.dataset.id }; render(); focusLater('#fx-cost'); },
+  reopenRep: (el) => adminDo(() => api.updateReport(el.dataset.id, { status: 'open', resolved_at: null })),
+  closeModal: () => { ui.modal = null; ui.formErr = ''; render(); },
+  repFilter: (el) => { ui.repFilter = el.dataset.v; render(); },
+  showQr: (el) => { ui.modal = { kind: 'qr', id: el.dataset.id }; render(); },
+  addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
+  copyLink: async (el) => { const u = el.dataset.url; try { await navigator.clipboard.writeText(u); toast(T('copied')); } catch (e) { toast(esc(u)); } },
+  print: () => { try { window.print(); } catch (e) { toast(T('printFail')); } },
+  resetDemo: async () => {
+    if (!ui.resetArm) { ui.resetArm = true; render(); setTimeout(() => { if (ui.resetArm) { ui.resetArm = false; render(); } }, 4000); return; }
+    ui.resetArm = false; await Demo.reset(); afterData(); render(); toast(T('resetDone'));
+  },
+  retry: () => boot(),
+};
+const FORMS = {
+  async report(f) {
+    if (!ui.reportType) { ui.formErr = t('pickType'); render(); return; }
+    const message = f.elements.message.value.trim().slice(0, 280) || null;
+    ui.busy = true; render();
+    try {
+      await api.addReport({ machine_id: f.dataset.id, type: ui.reportType, message });
+      Object.assign(ui, { sent: f.dataset.id, reportOpen: false, reportType: null, formErr: '' });
+      await softRefresh(true);
+    } catch (e) { ui.formErr = t('netErr'); }
+    ui.busy = false; render();
+  },
+  async suggest(f) {
+    const title = f.elements.title.value.trim(), details = f.elements.details.value.trim();
+    if (title.length < 3) { ui.formErr = t('titleShort'); render(); focusLater('#sg-title'); return; }
+    ui.busy = true; render();
+    try {
+      await api.addSuggestion({ title: title.slice(0, 80), details: details.slice(0, 280) || null, kind: ui.sugKind });
+      Object.assign(ui, { suggestOpen: false, formErr: '', homeTab: 'new' });
+      await softRefresh(true); toast(T('sugThanks'));
+    } catch (e) { ui.formErr = t('netErr'); }
+    ui.busy = false; render();
+  },
+  async login(f) {
+    const creds = LIVE ? { email: f.elements.email.value.trim(), password: f.elements.password.value } : { pin: f.elements.pin.value };
+    ui.busy = true; ui.loginErr = ''; render();
+    try { await api.login(creds); seen.reports = null; await softRefresh(true); } catch (e) { ui.loginErr = (e && e.message) || String(e); }
+    ui.busy = false; render();
+  },
+  async fix(f) {
+    const raw = f.elements.cost.value.trim().replace(',', '.'), cost = raw === '' ? 0 : Math.round(Math.max(0, parseFloat(raw) || 0) * 100) / 100;
+    const note = f.elements.note.value.trim().slice(0, 280) || null;
+    if (await adminDo(() => api.updateReport(f.dataset.id, { status: 'resolved', cost_chf: cost, staff_note: note, resolved_at: nowIso() }))) { ui.modal = null; render(); }
+  },
+  async sugAdmin(f) {
+    const id = f.dataset.id, status = f.elements.status.value, reply = f.elements.reply.value.trim().slice(0, 280) || null;
+    const s = D.suggestions.find((x) => x.id === id), p = { status, reply };
+    if (s && (s.status !== status || (s.reply || null) !== reply)) p.answered_at = status === 'open' && !reply ? null : nowIso();
+    await adminDo(() => api.updateSuggestion(id, p), t('saved'));
+  },
+  async room(f) {
+    const p = {};
+    for (const [key, [col]] of Object.entries(FIELD)) { const v = parseFloat(f.elements[key].value.replace(',', '.')); p[col] = Number.isFinite(v) ? v : null; }
+    p.notes = f.elements.notes.value.trim().slice(0, 400);
+    await adminDo(() => api.updateRoom(f.dataset.id, p), t('saved'));
+  },
+  async addMachine(f) {
+    const name = f.elements.name.value.trim(), id = f.elements.code.value.trim().toLowerCase();
+    ui.formErr = name.length < 2 ? t('nameShort') : !/^[a-z0-9-]{2,24}$/.test(id) ? t('codeBad') : machineById(id) ? t('codeTaken') : '';
+    if (ui.formErr) { render(); return; }
+    if (await adminDo(() => api.addMachine({ id, name: name.slice(0, 60), category: f.elements.category.value, room_id: f.elements.room.value || null }), t('added'))) { ui.modal = { kind: 'qr', id }; render(); }
+  },
+};
+
+/* ---------- events ---------- */
+app.addEventListener('click', (e) => {
+  // Submit buttons are handled here too, so forms work even where a sandbox blocks form submission
+  // (pressing Enter in a field also arrives as a click on the form's submit button).
+  const sb = e.target.closest('button[type=submit]');
+  const form = sb && sb.closest('form[data-form]');
+  if (form && app.contains(form)) {
+    e.preventDefault();
+    if (!sb.disabled && !ui.busy && FORMS[form.dataset.form]) FORMS[form.dataset.form](form);
+    return;
+  }
+  const el = e.target.closest('[data-act]');
+  if (!el || !app.contains(el)) return;
+  const fn = ACT[el.dataset.act];
+  if (!fn) return;
+  if (el.dataset.act !== 'backdrop' || e.target === el) e.preventDefault();
+  fn(el, e);
+});
+app.addEventListener('submit', (e) => {
+  const f = e.target.closest('form[data-form]');
+  if (!f) return;
+  e.preventDefault();
+  if (FORMS[f.dataset.form] && !ui.busy) FORMS[f.dataset.form](f);
+});
+app.addEventListener('input', (e) => {
+  if (e.target.id === 'sg-title') updateSimilar(e.target.value);
+  if (e.target.id === 'rep-q') { ui.repQuery = e.target.value; render(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (ui.modal || ui.suggestOpen) { ui.modal = null; ui.suggestOpen = false; ui.formErr = ''; render(); }
+});
+const tip = document.getElementById('tip');
+function showTip(el) {
+  tip.textContent = el.getAttribute('data-tip'); tip.hidden = false;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+  tip.style.top = (r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8) + 'px';
+}
+document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); else tip.hidden = true; });
+document.addEventListener('focusin', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); });
+document.addEventListener('focusout', () => { tip.hidden = true; });
+window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+window.addEventListener('hashchange', onRoute);
+setInterval(() => { // keep "5 min ago" labels fresh without disturbing someone typing
+  const ae = document.activeElement;
+  if (!ui.boot && !ui.modal && !ui.suggestOpen && !(ae && app.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render();
+}, 60000);
+
+async function boot() {
+  ui.boot = true; ui.bootErr = ''; render();
+  const slow = setTimeout(() => { if (ui.boot && !ui.bootErr) { ui.bootErr = t('loadSlow'); render(); } }, 10000);
+  try { await api.init(); ui.boot = false; ui.bootErr = ''; afterData(); }
+  catch (e) { ui.bootErr = (e && e.message) || String(e); }
+  clearTimeout(slow);
+  if (ui.boot) { render(); return; }
+  lastKey = '';
+  onRoute();
+}
+boot();
+})();

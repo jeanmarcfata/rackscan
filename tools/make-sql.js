@@ -1,0 +1,216 @@
+#!/usr/bin/env node
+/* Builds supabase/setup_fr.sql and supabase/setup_en.sql from sample-data.js.
+   Run: node tools/make-sql.js   (only needed if you change the sample data) */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+require(path.join(__dirname, '..', 'sample-data.js'));
+const S = globalThis.RACKSCAN_SAMPLE;
+
+const q = (s) => (s == null || s === '' ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
+const ago = (min) => `now() - interval '${Math.max(1, Math.round(min))} minutes'`;
+
+const HEADER = `-- =====================================================================
+-- RackScan · Supabase setup: tables, security rules, live updates, sample data
+--
+-- How to use: Supabase → SQL Editor → New query → paste this whole file → Run.
+-- Running it again ERASES all RackScan data and reloads the sample data
+-- (the staff e-mails in the admins table are kept).
+-- =====================================================================
+
+-- ▶ STEP 1 · Replace staff@example.com with the e-mail you will log in with.
+--   Then create that same user in Supabase → Authentication → Users → Add user.
+create table if not exists public.admins (email text primary key);
+alter table public.admins enable row level security;
+revoke all on public.admins from anon, authenticated;
+insert into public.admins (email) values (lower('staff@example.com')) on conflict do nothing;
+
+-- ▶ STEP 2 · Nothing else to change below.
+begin;
+
+drop view if exists public.scan_counts;
+drop view if exists public.machine_scores;
+drop view if exists public.suggestion_scores;
+drop table if exists public.scans, public.ratings, public.votes, public.suggestions, public.reports, public.machines, public.rooms cascade;
+
+-- Is the signed-in user on the staff list?
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins a where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+revoke all on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
+create table public.rooms (
+  id text primary key,
+  name text not null,
+  area_m2 numeric, free_m2 numeric, floor_load numeric, power_free numeric, ceiling_m numeric,
+  notes text not null default ''
+);
+
+create table public.machines (
+  id text primary key check (id ~ '^[a-z0-9-]{2,24}$'),
+  name text not null check (char_length(name) between 2 and 60),
+  category text not null default 'strength' check (category in ('strength', 'free', 'cardio')),
+  room_id text references public.rooms(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  machine_id text not null references public.machines(id) on delete cascade,
+  type text not null check (type in ('broken', 'part', 'dirty', 'other')),
+  message text check (char_length(message) <= 280),
+  status text not null default 'open' check (status in ('open', 'progress', 'resolved')),
+  cost_chf numeric(10,2) check (cost_chf >= 0),
+  staff_note text check (char_length(staff_note) <= 280),
+  device_id text,
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create index reports_created_idx on public.reports (created_at desc);
+
+create table public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 3 and 80),
+  details text check (char_length(details) <= 280),
+  kind text not null default 'equipment' check (kind in ('equipment', 'improvement')),
+  status text not null default 'open' check (status in ('open', 'planned', 'done', 'not_possible')),
+  reply text check (char_length(reply) <= 280),
+  device_id text,
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
+
+create table public.votes (
+  suggestion_id uuid not null references public.suggestions(id) on delete cascade,
+  device_id text not null,
+  value smallint not null check (value in (-1, 1)),
+  created_at timestamptz not null default now(),
+  primary key (suggestion_id, device_id)
+);
+
+create table public.ratings (
+  machine_id text not null references public.machines(id) on delete cascade,
+  device_id text not null,
+  value smallint not null check (value in (-1, 1)),
+  created_at timestamptz not null default now(),
+  primary key (machine_id, device_id)
+);
+create index ratings_created_idx on public.ratings (created_at desc);
+
+create table public.scans (
+  id bigint generated always as identity primary key,
+  machine_id text not null references public.machines(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index scans_machine_idx on public.scans (machine_id, created_at);
+
+-- Small totals for the app (votes per idea, likes per machine, scans per machine)
+create view public.suggestion_scores with (security_invoker = on) as
+  select suggestion_id, count(*) filter (where value = 1) as up, count(*) filter (where value = -1) as down
+  from public.votes group by suggestion_id;
+create view public.machine_scores with (security_invoker = on) as
+  select machine_id, count(*) filter (where value = 1) as likes, count(*) filter (where value = -1) as dislikes
+  from public.ratings group by machine_id;
+create view public.scan_counts with (security_invoker = on) as
+  select machine_id, count(*) as scans_30d
+  from public.scans where created_at > now() - interval '30 days' group by machine_id;
+
+-- Security rules: members are anonymous; only staff (admins table) can change statuses and costs.
+alter table public.rooms enable row level security;
+alter table public.machines enable row level security;
+alter table public.reports enable row level security;
+alter table public.suggestions enable row level security;
+alter table public.votes enable row level security;
+alter table public.ratings enable row level security;
+alter table public.scans enable row level security;
+
+create policy "rooms: read" on public.rooms for select using (true);
+create policy "rooms: staff" on public.rooms for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "machines: read" on public.machines for select using (true);
+create policy "machines: staff" on public.machines for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "reports: read" on public.reports for select using (true);
+create policy "reports: file" on public.reports for insert to anon, authenticated
+  with check (status = 'open' and cost_chf is null and staff_note is null and resolved_at is null);
+create policy "reports: staff update" on public.reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "reports: staff delete" on public.reports for delete to authenticated using (public.is_admin());
+create policy "ideas: read" on public.suggestions for select using (true);
+create policy "ideas: post" on public.suggestions for insert to anon, authenticated
+  with check (status = 'open' and reply is null and answered_at is null);
+create policy "ideas: staff update" on public.suggestions for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "ideas: staff delete" on public.suggestions for delete to authenticated using (public.is_admin());
+create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true) with check (true);
+create policy "ratings: one per phone" on public.ratings for all to anon, authenticated using (true) with check (true);
+create policy "scans: read" on public.scans for select using (true);
+create policy "scans: add" on public.scans for insert to anon, authenticated with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant select on public.rooms, public.machines, public.reports, public.suggestions, public.votes, public.ratings, public.scans,
+  public.suggestion_scores, public.machine_scores, public.scan_counts to anon, authenticated;
+grant insert, update, delete on public.rooms, public.machines, public.reports, public.suggestions, public.votes, public.ratings, public.scans to anon, authenticated;
+
+-- Live dashboard: send table changes to the app (Supabase Realtime)
+do $$
+declare t text;
+begin
+  foreach t in array array['reports', 'suggestions', 'votes', 'ratings', 'scans', 'machines', 'rooms'] loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when others then raise notice 'Realtime not enabled for %: %', t, sqlerrm;
+    end;
+  end loop;
+end $$;
+`;
+
+function build(lang) {
+  const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
+  const out = [HEADER, `-- ---------------------------------------------------------------------
+-- Sample data (fictional gym, ${lang === 'fr' ? 'French' : 'English'} texts)
+-- ---------------------------------------------------------------------`];
+
+  out.push('insert into public.rooms (id, name, area_m2, free_m2, floor_load, power_free, ceiling_m, notes) values\n' +
+    S.rooms.map((r) => `  (${q(r.id)}, ${q(L(r.name))}, ${r.area_m2}, ${r.free_m2}, ${r.floor_load}, ${r.power_free}, ${r.ceiling_m}, ${q(L(r.notes))})`).join(',\n') + ';');
+
+  out.push('insert into public.machines (id, name, category, room_id) values\n' +
+    S.machines.map(([id, name, cat, room]) => `  (${q(id)}, ${q(L(name))}, ${q(cat)}, ${q(room)})`).join(',\n') + ';');
+
+  const reps = [];
+  for (const [m, type, status, min, msg, note] of S.openReports) {
+    reps.push(`  (${q(m)}, ${q(type)}, ${q(L(msg))}, ${q(status)}, null, ${q(L(note))}, 'seed', ${ago(min)}, null)`);
+  }
+  for (const [m, type, days, fixH, cost, msg] of S.fixedReports.concat(S.quickFixes())) {
+    const created = days * 1440;
+    reps.push(`  (${q(m)}, ${q(type)}, ${q(L(msg))}, 'resolved', ${cost}, null, 'seed', ${ago(created)}, ${ago(Math.max(1, created - fixH * 60))})`);
+  }
+  out.push('insert into public.reports (machine_id, type, message, status, cost_chf, staff_note, device_id, created_at, resolved_at) values\n' + reps.join(',\n') + ';');
+
+  const sugs = [], votes = [];
+  S.suggestions.forEach(([kind, title, details, up, down, status, reply, days], i) => {
+    const id = S.sugId(i), age = days * 1440;
+    sugs.push(`  (${q(id)}, ${q(L(title))}, ${q(L(details))}, ${q(kind)}, ${q(status)}, ${q(L(reply))}, 'seed', ${ago(age)}, ${reply ? ago(age * 0.4) : 'null'})`);
+    votes.push(`insert into public.votes (suggestion_id, device_id, value, created_at)
+  select ${q(id)}::uuid, 'seed-${i}-' || g, case when g <= ${up} then 1 else -1 end, now() - random() * interval '${Math.max(1, Math.round(age))} minutes'
+  from generate_series(1, ${up + down}) g;`);
+  });
+  out.push('insert into public.suggestions (id, title, details, kind, status, reply, device_id, created_at, answered_at) values\n' + sugs.join(',\n') + ';');
+  out.push(votes.join('\n'));
+
+  const rat = [], scans = [];
+  for (const [id, , , , likes, dislikes, n] of S.machines) {
+    rat.push(`insert into public.ratings (machine_id, device_id, value, created_at)
+  select ${q(id)}, 'seed-${id}-' || g, case when g <= ${likes} then 1 else -1 end, now() - random() * interval '90 days'
+  from generate_series(1, ${likes + dislikes}) g;`);
+    scans.push(`insert into public.scans (machine_id, created_at) select ${q(id)}, now() - random() * interval '30 days' from generate_series(1, ${n});`);
+  }
+  out.push(rat.join('\n'));
+  out.push(scans.join('\n'));
+  out.push('commit;\n\n-- Done. Next: Authentication → Users → Add user (the e-mail from STEP 1), then paste your URL and key into config.js.');
+  return out.join('\n\n') + '\n';
+}
+
+for (const lang of ['fr', 'en']) {
+  const file = path.join(__dirname, '..', 'supabase', `setup_${lang}.sql`);
+  fs.writeFileSync(file, build(lang));
+  console.log('wrote', path.relative(process.cwd(), file));
+}
