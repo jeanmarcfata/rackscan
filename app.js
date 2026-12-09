@@ -82,7 +82,7 @@ const I18N = {
     publicReply: 'Public answer', replyPh: 'Visible to all members',
     printQr: 'Print QR stickers', addMachine: 'Add a machine', room: 'Room', rating: 'Liked', scans30: 'Scans 30 d', repairs12: 'Fixes 12 mo', cost12: 'Cost 12 mo',
     openPage: 'Open page', copyLink: 'Copy link', copied: 'Link copied.',
-    mCode: 'Code (e.g. lp-02)', mName: 'Name', mCat: 'Category', codeTaken: 'This code already exists.',
+    mCode: 'Code (optional)', mCodePh: 'made from the name', mName: 'Name', mCat: 'Category', codeTaken: 'This code already exists.',
     codeBad: 'Code: 2 to 24 characters, lowercase letters, digits and dashes.', nameShort: 'Give the machine a name.', added: 'Machine added. Here is its QR code.',
     qrFor: 'Scan with your phone to open the machine page.', qrWarnLocal: 'This address is not public. Put the site online (GitHub Pages) so the QR codes work on phones.',
     roomsLead: 'Record what each room can take. Use these constraints when you answer members’ ideas (e.g. “no space for a second rack”).',
@@ -146,7 +146,7 @@ const I18N = {
     publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
     printQr: 'Imprimer les QR codes', addMachine: 'Ajouter une machine', room: 'Salle', rating: 'Appréciée', scans30: 'Scans 30 j', repairs12: 'Interv. 12 m', cost12: 'Coût 12 m',
     openPage: 'Ouvrir la fiche', copyLink: 'Copier le lien', copied: 'Lien copié.',
-    mCode: 'Code (ex. lp-02)', mName: 'Nom', mCat: 'Catégorie', codeTaken: 'Ce code existe déjà.',
+    mCode: 'Code (facultatif)', mCodePh: 'créé à partir du nom', mName: 'Nom', mCat: 'Catégorie', codeTaken: 'Ce code existe déjà.',
     codeBad: 'Code : 2 à 24 caractères, minuscules, chiffres et tirets.', nameShort: 'Donnez un nom à la machine.', added: 'Machine ajoutée. Voici son QR code.',
     qrFor: 'Scannez avec votre téléphone pour ouvrir la fiche de la machine.', qrWarnLocal: 'Cette adresse n’est pas publique. Mettez le site en ligne (GitHub Pages) pour que les QR codes marchent sur les téléphones.',
     roomsLead: 'Notez ce que chaque salle peut accueillir. Servez-vous de ces contraintes pour répondre aux idées des membres (ex. « pas de place pour un 2e rack »).',
@@ -416,6 +416,17 @@ const mName = (id) => { const m = machineById(id); return m ? m.name : String(id
 const openReps = (id) => D.reports.filter((r) => r.status !== 'resolved' && (!id || r.machine_id === id));
 function machineState(id) { const o = openReps(id); return !o.length ? 'ok' : o.some((r) => r.type === 'broken') ? 'down' : 'issue'; }
 const score = (id) => { const s = D.sugScore[id] || { up: 0, down: 0 }; return s.up - s.down; };
+// Machine codes: "BP 02" -> "bp-02"; from a name: "Bench Press 2" -> "bp-02", "Rameur" -> "ram-01" (next free number)
+const slugCode = (s) => norm(s).trim().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
+function suggestCode(name) {
+  const words = norm(name).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const alpha = words.filter((w) => /^[a-z]/.test(w) && w.length > 1), nums = words.filter((w) => /^\d+$/.test(w));
+  const prefix = (alpha.length >= 2 ? alpha.slice(0, 3).map((w) => w[0]).join('') : (alpha[0] || 'mach').slice(0, 3)) || 'm';
+  let n = nums.length ? Math.min(parseInt(nums[nums.length - 1], 10), 9999) || 1 : 1;
+  const code = (k) => `${prefix}-${String(k).padStart(2, '0')}`;
+  for (let guard = 0; machineById(code(n)) && guard < 999; guard++) n++;
+  return code(n);
+}
 function stats() {
   const now = Date.now(), open = openReps();
   const oldest = open.reduce((a, r) => (!a || ms(r.created_at) < ms(a) ? r.created_at : a), null);
@@ -827,7 +838,7 @@ function modalHtml() {
   if (md.kind === 'addMachine') {
     return shell(T('addMachine'), `<form data-form="addMachine" novalidate>
       <label class="lbl" for="am-name">${T('mName')}</label><input id="am-name" name="name" maxlength="60" autocomplete="off">
-      <label class="lbl" for="am-code">${T('mCode')}</label><input id="am-code" name="code" maxlength="24" autocomplete="off" autocapitalize="off">
+      <label class="lbl" for="am-code">${T('mCode')}</label><input id="am-code" name="code" maxlength="24" autocomplete="off" autocapitalize="off" placeholder="${T('mCodePh')}">
       <label class="lbl" for="am-cat">${T('mCat')}</label><select id="am-cat" name="category">${['strength', 'free', 'cardio'].map((c) => `<option value="${c}">${T('cat_' + c)}</option>`).join('')}</select>
       <label class="lbl" for="am-room">${T('room')}</label><select id="am-room" name="room">${D.rooms.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>
       ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
@@ -884,6 +895,8 @@ function render() {
   document.title = `${m ? m.name : t(r.view === 'admin' ? 'pageAdmin' : r.view === 'qr' ? 'pageQr' : 'pageHome')} · ${CFG.APP_NAME}`;
   const sg = document.getElementById('sg-title');
   if (sg && sg.value) updateSimilar(sg.value);
+  const an = document.getElementById('am-name');
+  if (an && an.value.trim().length >= 2) document.getElementById('am-code').placeholder = suggestCode(an.value);
 }
 function onRoute() {
   const r = route();
@@ -1014,7 +1027,9 @@ const FORMS = {
     await adminDo(() => api.updateRoom(f.dataset.id, p), t('saved'));
   },
   async addMachine(f) {
-    const name = f.elements.name.value.trim(), id = f.elements.code.value.trim().toLowerCase();
+    const name = f.elements.name.value.trim();
+    let id = slugCode(f.elements.code.value);
+    if (!id && name.length >= 2) id = suggestCode(name); // code left empty: make one from the name
     ui.formErr = name.length < 2 ? t('nameShort') : !/^[a-z0-9-]{2,24}$/.test(id) ? t('codeBad') : machineById(id) ? t('codeTaken') : '';
     if (ui.formErr) { render(); return; }
     if (await adminDo(() => api.addMachine({ id, name: name.slice(0, 60), category: f.elements.category.value, room_id: f.elements.room.value || null }), t('added'))) { ui.modal = { kind: 'qr', id }; render(); }
@@ -1047,6 +1062,7 @@ app.addEventListener('submit', (e) => {
 });
 app.addEventListener('input', (e) => {
   if (e.target.id === 'sg-title') updateSimilar(e.target.value);
+  if (e.target.id === 'am-name') { const c = document.getElementById('am-code'); if (c) c.placeholder = e.target.value.trim().length >= 2 ? suggestCode(e.target.value) : t('mCodePh'); }
   if (e.target.id === 'rep-q') { ui.repQuery = e.target.value; render(); }
 });
 document.addEventListener('keydown', (e) => {
