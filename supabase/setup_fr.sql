@@ -23,11 +23,15 @@ drop table if exists public.scans, public.ratings, public.votes, public.suggesti
 
 -- Is the signed-in user on the staff list?
 create or replace function public.is_admin() returns boolean
-language sql stable security definer set search_path = public as $$
+language sql stable security invoker set search_path = public as $$
   select exists (select 1 from public.admins a where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 $$;
-revoke all on function public.is_admin() from public;
-grant execute on function public.is_admin() to anon, authenticated;
+revoke all on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+grant select on public.admins to authenticated;
+drop policy if exists "admins: see own row" on public.admins;
+create policy "admins: see own row" on public.admins for select to authenticated
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 create table public.rooms (
   id text primary key,
