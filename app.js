@@ -6,6 +6,8 @@
 const CFG = Object.assign({ APP_NAME: 'RackScan', GYM_NAME: '', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_URL: '', DEMO_PIN: '1234' }, window.RACKSCAN_CONFIG || {});
 const SKETCH = window.RACKSCAN_SKETCHES || null; // machine drawings (sketches.js)
 const GUIDES = window.RACKSCAN_GUIDES || null; // how to use each machine type (guides.js)
+const BODY = window.RACKSCAN_BODY || null; // front/back muscle chart (guides.js)
+const MOVES = window.RACKSCAN_MOVES || null; // animated demos (moves.js)
 const LIVE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const SAMPLE = window.RACKSCAN_SAMPLE;
 const app = document.getElementById('app');
@@ -79,7 +81,7 @@ const I18N = {
     f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
-    howTitle: 'How to use it', noMessage: 'No message', t_plan: 'Floor plan',
+    howTitle: 'How to use it', howDemo: 'Animation of the movement', bodyFront: 'Front', bodyBack: 'Back', musMain: 'Main muscles', musAlso: 'Also works', noMessage: 'No message', t_plan: 'Floor plan',
     planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team.', planM_machines: 'Machines', planM_scans: 'QR scans (30 d)', planM_repairs: 'Breakdowns (12 mo)',
     planRotate: 'Rotate 90°', planReset: 'Back to the original layout', planResetDone: 'Original layout restored.', planSwapped: 'Machines swapped.', planTips: 'Placement tips', planRoom: 'Room', planEdit: 'Edit', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
@@ -146,7 +148,7 @@ const I18N = {
     f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
-    howTitle: 'Comment l’utiliser', noMessage: 'Sans message', t_plan: 'Plan',
+    howTitle: 'Comment l’utiliser', howDemo: 'Animation du mouvement', bodyFront: 'Avant', bodyBack: 'Arrière', musMain: 'Muscles principaux', musAlso: 'Travaille aussi', noMessage: 'Sans message', t_plan: 'Plan',
     planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe.', planM_machines: 'Machines', planM_scans: 'Scans QR (30 j)', planM_repairs: 'Pannes (12 mois)',
     planRotate: 'Pivoter 90°', planReset: 'Revenir au plan d’origine', planResetDone: 'Plan d’origine rétabli.', planSwapped: 'Machines échangées.', planTips: 'Conseils de placement', planRoom: 'Salle', planEdit: 'Modifier', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
@@ -206,6 +208,7 @@ const I = {
   print: ic('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>'),
   copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
   back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), book: ic('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8M8 11h6"/>'),
+  play: ic('<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'),
   shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'),
   users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
   bolt: ic('<path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/>'), area: ic('<path d="M3 3h18v18H3zM3 10h8v11M11 10V3"/>'),
@@ -809,14 +812,20 @@ function viewMachine(id) {
     <p class="privacy">${T('privacy')}${CFG.GYM_NAME ? '' : ' · ' + T('sample')}</p>
   </main>`;
 }
-// "How to use it": muscles in the header, steps + one safety tip when opened.
+// "How to use it": muscles in the header; when opened, the animated demo (where there is one),
+// the front/back muscle chart, the steps and one safety tip.
 function howBlock(m) {
   const key = SKETCH && SKETCH.keyFor(m), g = key && GUIDES && GUIDES[key];
   if (!g) return '';
-  const L2 = (o) => o[lang] || o.en, open = ui.howOpen;
+  const L2 = (o) => o[lang] || o.en, open = ui.howOpen, anim = MOVES && MOVES.has(key);
+  const names = (ids) => (BODY ? BODY.names(ids, lang) : []);
+  const chart = BODY && g.map ? `<div class="how-mus">${BODY.chart(g.map, [T('bodyFront'), T('bodyBack')])}<div class="how-leg">
+      <p><span class="sw m1"></span>${T('musMain')}<b>${esc(names(g.map.p).join(', '))}</b></p>
+      ${g.map.s.length ? `<p><span class="sw m2"></span>${T('musAlso')}<b>${esc(names(g.map.s).join(', '))}</b></p>` : ''}</div></div>` : '';
   return `<section class="how${open ? ' open' : ''}">
-    <button type="button" class="how-h" data-act="toggleHow" aria-expanded="${open}"${open ? ' aria-controls="how-b"' : ''}>${I.book}<span><b>${T('howTitle')}</b><small>${esc(L2(g.muscles).join(' · '))}</small></span>${I.down}</button>
-    ${open ? `<div class="how-b" id="how-b"><ol>${L2(g.steps).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="how-tip">${I.shield}<span>${esc(L2(g.tip))}</span></p></div>` : ''}
+    <button type="button" class="how-h" data-act="toggleHow" aria-expanded="${open}"${open ? ' aria-controls="how-b"' : ''}>${anim ? I.play : I.book}<span><b>${T('howTitle')}</b><small>${esc(L2(g.muscles).join(' · '))}</small></span>${I.down}</button>
+    ${open ? `<div class="how-b" id="how-b">${anim ? `<div class="how-anim">${MOVES.svg(key, T('howDemo'))}</div>` : ''}${chart}
+      <ol>${L2(g.steps).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="how-tip">${I.shield}<span>${esc(L2(g.tip))}</span></p></div>` : ''}
   </section>`;
 }
 function suggestSheet() {
@@ -1150,13 +1159,14 @@ function render() {
   if (ui.dragging) return; // a machine is being dragged on the floor plan: draw again when it is dropped
   const r = route();
   heroAnim = !ui.boot && r.key !== lastKey;
-  if (r.key !== lastKey) ui.howOpen = false;
+  if (r.key !== lastKey) { const mm = r.view === 'machine' && machineById(r.id); ui.howOpen = !!(mm && MOVES && SKETCH && MOVES.has(SKETCH.keyFor(mm))); }
   const html = ui.boot ? viewBoot() : r.view === 'machine' ? viewMachine(r.id) : r.view === 'admin' ? viewAdmin(r.tab) : r.view === 'qr' ? viewQrSheet() : viewHome();
   if (r.key === lastKey) keepInputs(() => { app.innerHTML = html; });
   else { app.innerHTML = html; window.scrollTo(0, 0); }
   lastKey = ui.boot ? '' : r.key;
   document.documentElement.lang = lang;
   document.body.classList.toggle('lock', !!app.querySelector('.modal'));
+  if (MOVES) MOVES.kick(); // animated demos on the page start (or keep) playing
   const m = r.view === 'machine' && machineById(r.id);
   document.title = `${m ? m.name : t(r.view === 'admin' ? 'pageAdmin' : r.view === 'qr' ? 'pageQr' : 'pageHome')} · ${CFG.APP_NAME}`;
   const sg = document.getElementById('sg-title');
