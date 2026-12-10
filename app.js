@@ -82,7 +82,12 @@ const I18N = {
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
     howTitle: 'How to use it', howDemo: 'Animation of the movement', bodyFront: 'Front', bodyBack: 'Back', musMain: 'Main muscles', musAlso: 'Also works', noMessage: 'No message', t_plan: 'Floor plan',
-    planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team.', planM_machines: 'Machines', planM_scans: 'QR scans (30 d)', planM_repairs: 'Breakdowns (12 mo)',
+    planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team. “Add a machine” places a new one, real or just to test whether it fits.',
+    planAdd: 'Add a machine', pa_proj: 'Just testing', pa_real: 'Bought it', paModeL: 'What kind of addition', pa_projD: 'A what-if: it only shows on this plan, so you can see whether it fits before buying.', pa_realD: 'A real machine: it gets its QR code and shows up everywhere in the app.',
+    paType: 'Machine type', paName: 'Name (optional)', paCode: 'Its code will be {c}, with its QR sticker ready to print.', paGo: 'Place it on the plan', paGoReal: 'Add it and place it',
+    projTag: 'PLANNED', projLegend: 'Planned (test)', proj_ok: 'It fits', proj_warn: 'Fits, with caveats', proj_crit: 'Doesn’t fit as placed', projFind: 'Find a free spot', projReal: 'Add it for real', projDel: 'Remove',
+    projNote: 'Only staff see planned machines, and only on this plan. “Add it for real” creates the machine with its QR code, where it stands.', projAdded: 'Placed on the plan. Drag it around to test other spots.', projAddedTight: 'No free spot big enough: it is in the top corner, check the list on the right.',
+    projMoved: 'Moved to a free spot.', projNoSpot: 'No free spot big enough in this room.', projRemoved: 'Removed from the plan.', projTip: 'Planned machines', planQr: 'QR', planM_machines: 'Machines', planM_scans: 'QR scans (30 d)', planM_repairs: 'Breakdowns (12 mo)',
     planRotate: 'Rotate 90°', planReset: 'Back to the original layout', planResetDone: 'Original layout restored.', planSwapped: 'Machines swapped.', planTips: 'Placement tips', planRoom: 'Room', planEdit: 'Edit', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
     sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
@@ -151,7 +156,12 @@ const I18N = {
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
     howTitle: 'Comment l’utiliser', howDemo: 'Animation du mouvement', bodyFront: 'Avant', bodyBack: 'Arrière', musMain: 'Muscles principaux', musAlso: 'Travaille aussi', noMessage: 'Sans message', t_plan: 'Plan',
-    planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe.', planM_machines: 'Machines', planM_scans: 'Scans QR (30 j)', planM_repairs: 'Pannes (12 mois)',
+    planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe. « Ajouter une machine » en place une nouvelle, réelle ou juste pour voir si elle rentre.',
+    planAdd: 'Ajouter une machine', pa_proj: 'Simulation', pa_real: 'Achetée', paModeL: 'Type d’ajout', pa_projD: 'Un projet : il n’apparaît que sur ce plan, pour voir si la machine rentre avant de l’acheter.', pa_realD: 'Une vraie machine : elle reçoit son QR code et apparaît partout dans l’app.',
+    paType: 'Type de machine', paName: 'Nom (facultatif)', paCode: 'Son code sera {c}, avec son étiquette QR prête à imprimer.', paGo: 'Placer sur le plan', paGoReal: 'Ajouter et placer',
+    projTag: 'PROJET', projLegend: 'Projet (simulation)', proj_ok: 'Ça rentre', proj_warn: 'Ça rentre, avec réserves', proj_crit: 'Ne rentre pas à cet endroit', projFind: 'Trouver une place libre', projReal: 'Ajouter pour de vrai', projDel: 'Retirer',
+    projNote: 'Les projets ne sont visibles que par le staff, sur ce plan. « Ajouter pour de vrai » crée la machine avec son QR code, à cet endroit.', projAdded: 'Placé sur le plan. Glissez-le pour tester d’autres places.', projAddedTight: 'Pas de place libre assez grande : il est posé dans le coin, voyez la liste à droite.',
+    projMoved: 'Déplacé sur une place libre.', projNoSpot: 'Pas de place libre assez grande dans cette salle.', projRemoved: 'Retiré du plan.', projTip: 'Projets', planQr: 'QR', planM_machines: 'Machines', planM_scans: 'Scans QR (30 j)', planM_repairs: 'Pannes (12 mois)',
     planRotate: 'Pivoter 90°', planReset: 'Revenir au plan d’origine', planResetDone: 'Plan d’origine rétabli.', planSwapped: 'Machines échangées.', planTips: 'Conseils de placement', planRoom: 'Salle', planEdit: 'Modifier', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
     sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
@@ -263,6 +273,7 @@ function derive(st) {
   for (const s of st.scans) if (ms(s.created_at) >= cut) D.scans30[s.machine_id] = (D.scans30[s.machine_id] || 0) + 1;
   D.recentRatings = [...st.ratings].sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 15);
   D.layout = { ...(st.layout || {}) };
+  D.planned = [...(st.planned || [])];
 }
 const Demo = {
   KEY: 'rs-demo-v1', st: null, admin: false, state: 'demo',
@@ -317,6 +328,9 @@ const Demo = {
     this.commit();
   },
   async resetLayout(ids) { const l = this.st.layout || {}; for (const id of ids) delete l[id]; this.st.layout = l; this.commit(); },
+  async addPlanned(p) { (this.st.planned || (this.st.planned = [])).push({ ...p, created_at: nowIso() }); this.commit(); },
+  async movePlanned(list) { for (const n of list) { const p = (this.st.planned || []).find((x) => x.id === n.id); if (p) Object.assign(p, { x: n.x, y: n.y, rot: n.r }); } this.commit(); },
+  async deletePlanned(id) { this.st.planned = (this.st.planned || []).filter((x) => x.id !== id); this.commit(); },
   async reset() { this.st = seedDemo(); this.save(); derive(this.st); seen.reports = null; seen.sugs = null; },
 };
 
@@ -339,7 +353,8 @@ const Live = {
   async q(p) { const { data, error } = await p; if (error) throw new Error(error.message || 'Request failed'); return data; },
   async refresh() {
     const sb = this.sb;
-    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay] = await Promise.all([
+    const staffOnly = (table, cols) => (this.admin ? this.sb.from(table).select(cols).then((r) => (r.error ? [] : r.data || []), () => []) : Promise.resolve([]));
+    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan] = await Promise.all([
       this.q(sb.from('rooms').select('*').order('name')),
       this.q(sb.from('machines').select('*').order('id')),
       this.q(sb.from('reports').select('*').order('created_at', { ascending: false }).limit(1000)),
@@ -350,10 +365,11 @@ const Live = {
       this.q(sb.from('votes').select('suggestion_id,value').eq('device_id', DEVICE)),
       this.q(sb.from('ratings').select('machine_id,value').eq('device_id', DEVICE)),
       this.q(sb.from('ratings').select('machine_id,value,created_at').order('created_at', { ascending: false }).limit(15)),
-      this.admin ? sb.from('machine_layout').select('machine_id,x,y,rot').then((r) => (r.error ? [] : r.data || []), () => []) : Promise.resolve([]),
+      staffOnly('machine_layout', 'machine_id,x,y,rot'),
+      staffOnly('planned_machines', 'id,room_id,kind,name,x,y,rot,created_at'),
     ]);
     lastSync = Date.now();
-    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay]);
+    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan]);
     if (sig === this.sig) return false;
     this.sig = sig;
     Object.assign(D, { rooms, machines, reports, suggestions, recentRatings: recent,
@@ -362,7 +378,8 @@ const Live = {
       scans30: Object.fromEntries(sc.map((x) => [x.machine_id, +x.scans_30d || 0])),
       myVote: Object.fromEntries(myV.map((x) => [x.suggestion_id, x.value])),
       myRating: Object.fromEntries(myR.map((x) => [x.machine_id, x.value])),
-      layout: Object.fromEntries(lay.map((x) => [x.machine_id, { x: +x.x, y: +x.y, r: +x.rot || 0 }])) });
+      layout: Object.fromEntries(lay.map((x) => [x.machine_id, { x: +x.x, y: +x.y, r: +x.rot || 0 }])),
+      planned: plan.map((x) => ({ ...x, x: +x.x, y: +x.y, rot: +x.rot || 0 })).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))) });
     return true;
   },
   subscribe() {
@@ -406,7 +423,10 @@ const Live = {
   updateSuggestion(id, p) { return this.upd('suggestions', id, p); },
   updateRoom(id, p) { return this.upd('rooms', id, p); },
   async addMachine(m) { await this.q(this.sb.from('machines').insert(m)); },
-  async deleteMachine(id) { await this.q(this.sb.from('machines').delete().eq('id', id)); },
+  async deleteMachine(id) { const d = await this.q(this.sb.from('machines').delete().eq('id', id).select('id')); if (!d || !d.length) throw new Error(t('notAllowed')); },
+  async addPlanned(p) { await this.q(this.sb.from('planned_machines').insert(p)); },
+  async movePlanned(list) { for (const n of list) await this.q(this.sb.from('planned_machines').update({ x: n.x, y: n.y, rot: n.r }).eq('id', n.id)); },
+  async deletePlanned(id) { await this.q(this.sb.from('planned_machines').delete().eq('id', id)); },
   async moveMachines(list) { await this.q(this.sb.from('machine_layout').upsert(list.map((p) => ({ machine_id: p.id, x: p.x, y: p.y, rot: p.r, updated_at: nowIso() })), { onConflict: 'machine_id' })); },
   async resetLayout(ids) { if (ids.length) await this.q(this.sb.from('machine_layout').delete().in('machine_id', ids)); },
   async reset() { /* demo only */ },
@@ -487,6 +507,20 @@ const FOOT = { legpress: [2.3, 1.6], hacksquat: [2, 1.5], legext: [1.5, 1.2], le
   pulldown: [1.5, 1.3], cable: [3.6, 1.1], pecdeck: [1.5, 1.4], treadmill: [2.1, 0.9], elliptical: [2, 0.8], airbike: [1.3, 0.7], rower: [2.4, 0.6],
   rig: [3.6, 1.4], skierg: [1, 1.4], kettlebell: [1.6, 0.5] };
 const POWERED = new Set(['treadmill']);
+// Types you can add from the plan: French name, English name, category, code prefix (a 4th treadmill becomes TM-04).
+const KINDS = { legpress: ['Presse à cuisses', 'Leg press', 'strength', 'lp'], hacksquat: ['Hack squat', 'Hack squat', 'strength', 'hs'], legext: ['Leg extension', 'Leg extension', 'strength', 'le'],
+  legcurl: ['Leg curl', 'Leg curl', 'strength', 'lc'], pulldown: ['Tirage vertical', 'Lat pulldown', 'strength', 'lpd'], pecdeck: ['Pec deck', 'Pec deck', 'strength', 'pd'],
+  cable: ['Poulie vis-à-vis', 'Cable crossover', 'strength', 'cc'], smith: ['Smith machine', 'Smith machine', 'strength', 'sm'], rack: ['Rack à squat', 'Squat rack', 'free', 'sr'],
+  bench: ['Banc de développé couché', 'Bench press', 'free', 'bp'], rig: ['Cage de traction', 'Pull-up rig', 'free', 'rig'], kettlebell: ['Rack à kettlebells', 'Kettlebell rack', 'free', 'kb'],
+  treadmill: ['Tapis de course', 'Treadmill', 'cardio', 'tm'], elliptical: ['Vélo elliptique', 'Elliptical', 'cardio', 'el'], airbike: ['Air bike', 'Air bike', 'cardio', 'ab'],
+  rower: ['Rameur', 'Rower', 'cardio', 'ro'], skierg: ['Ski erg', 'Ski erg', 'cardio', 'ski'] };
+const kindName = (k) => (KINDS[k] ? KINDS[k][lang === 'fr' ? 0 : 1] : k);
+function nextOfKind(k) {
+  const pre = KINDS[k] ? KINDS[k][3] : 'm', code = (n) => `${pre}-${String(n).padStart(2, '0')}`;
+  let n = 1;
+  while (machineById(code(n)) && n < 999) n++;
+  return { id: code(n), name: `${kindName(k)} ${n}` };
+}
 const PS = 40, PAD = 1; // SVG units per metre, margin around the room in metres
 const r1 = (n) => Math.round(n * 10) / 10;
 function planGeo(room) {
@@ -498,12 +532,22 @@ function planGeo(room) {
 const placeAt = (it, x, y, r) => { it.r = r === 90 ? 90 : 0; it.w = it.r ? it.fd : it.fw; it.d = it.r ? it.fw : it.fd; it.x = x; it.y = y; return it; };
 const hit = (a, b, gap = 0) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.d + gap && a.y + a.d + gap > b.y;
 const clampIn = (geo, it) => { it.x = r1(Math.min(Math.max(0, it.x), geo.w - it.w)); it.y = r1(Math.min(Math.max(0, it.y), geo.l - it.d)); return it; };
-function freeSpot(geo, items, it) {
-  const blocks = [...items, ...geo.zones];
-  for (let y = 0.6; y + it.d <= geo.l - 0.4; y += 0.5) for (let x = 0.6; x + it.w <= geo.w - 0.4; x += 0.5) {
-    if (!blocks.some((b) => hit({ x, y, w: it.w, d: it.d }, b, 0.5))) return { x, y };
+// First spot (scanning from the top left) where a machine keeps `gap` metres from everything in `blocks`; null if there is none.
+function findSpot(geo, blocks, it, gap = 0.5, rots = [0]) {
+  for (const r of rots) {
+    const o = placeAt({ ...it }, 0, 0, r);
+    for (let y = 0.6; y + o.d <= geo.l - 0.4; y += 0.5) for (let x = 0.6; x + o.w <= geo.w - 0.4; x += 0.5) {
+      if (!blocks.some((b) => hit({ x, y, w: o.w, d: o.d }, b, gap))) return { x, y, r };
+    }
   }
-  return { x: 0.6, y: 0.6 };
+  return null;
+}
+const freeSpot = (geo, items, it) => findSpot(geo, [...items, ...geo.zones], it) || { x: 0.6, y: 0.6, r: 0 };
+const doorRect = (geo) => (geo.door == null ? null : { x: geo.door, y: geo.l - 1.1, w: 1.1, d: 1.1 });
+// Where a planned machine could go: away from machines, other projects, marked areas and the door swing, 60 cm of passage.
+function projSpot(geo, items, projs, it) {
+  const blocks = [...items, ...projs.filter((x) => x !== it), ...geo.zones, doorRect(geo)].filter(Boolean);
+  return findSpot(geo, blocks, it, 0.6, it.r ? [90, 0] : [0, 90]);
 }
 // Machines of a room with their place: saved by staff, else the sample layout, else the first free spot.
 function planItems(room) {
@@ -516,7 +560,11 @@ function planItems(room) {
     else later.push(it);
   }
   for (const it of later) { const p = freeSpot(geo, items, it); items.push(placeAt(it, p.x, p.y, 0)); }
-  return { geo, items };
+  const projs = (D.planned || []).filter((p) => p.room_id === room.id).map((p) => {
+    const [fw, fd] = FOOT[p.kind] || [1.5, 1.2];
+    return clampIn(geo, placeAt({ p, proj: true, m: { id: 'p:' + p.id, name: p.name }, key: p.kind, fw, fd }, +p.x, +p.y, +p.rot));
+  });
+  return { geo, items, projs };
 }
 const ctr = (it) => [it.x + it.w / 2, it.y + it.d / 2];
 const gapM = (a, b) => { const [ax, ay] = ctr(a), [bx, by] = ctr(b); return Math.hypot(ax - bx, ay - by); };
@@ -540,7 +588,7 @@ function planCrowd(geo, items) {
 }
 const andList = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + (lang === 'fr' ? ' et ' : ' and ') + xs[xs.length - 1]);
 const pl = (n, one, many) => `${num(n)} ${(lang === 'fr' ? n <= 1 : n === 1) ? one : many}`;
-function planTips(room, geo, items) {
+function planTips(room, geo, items, projs = []) {
   const fr = lang === 'fr', k = stats(), tips = [], nm = (it) => `<b>${esc(it.m.name)}</b>`, m1 = (d) => num(d, 1) + ' m';
   const crowd = planCrowd(geo, items);
   if (crowd && crowd.d0 < 4.5) {
@@ -564,17 +612,54 @@ function planTips(room, geo, items) {
   const ov = [];
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (hit(items[i], items[j], -0.05)) ov.push([items[i], items[j]]);
   for (const [a, b] of ov.slice(0, 2)) tips.push([I.alert || I.x, fr ? 'Chevauchement' : 'Overlap', fr ? `${nm(a)} et ${nm(b)} se chevauchent sur le plan.` : `${nm(a)} and ${nm(b)} overlap on the plan.`, 'crit']);
+  if (projs.length) {
+    const v = projs.map((pj) => projVerdict(projChecks(room, geo, items, projs, pj))), bad = projs.filter((_, i) => v[i] === 'crit');
+    tips.push([I.layers, T('projTip'), (fr ? `${pl(projs.length, 'projet', 'projets')} sur ce plan : ${andList(projs.map((x) => `<b>${esc(x.m.name)}</b>`))}.` : `${pl(projs.length, 'planned machine', 'planned machines')} on this plan: ${andList(projs.map((x) => `<b>${esc(x.m.name)}</b>`))}.`)
+      + (bad.length ? ` ${fr ? `${bad.length > 1 ? 'Ne rentrent pas' : 'Ne rentre pas'} tel quel : ${andList(bad.map((x) => `<b>${esc(x.m.name)}</b>`))}.` : `Not fitting as placed: ${andList(bad.map((x) => `<b>${esc(x.m.name)}</b>`))}.`}` : ` ${fr ? 'Tous rentrent.' : 'They all fit.'}`), bad.length ? 'crit' : '']);
+  }
   const foot = items.reduce((a, it) => a + it.w * it.d, 0);
   tips.push([I.area, fr ? 'Surface' : 'Floor space', fr ? `Machines : ${num(foot)} m² sur ${num(+room.area_m2 || geo.w * geo.l)} m². Surface libre déclarée : ${num(+room.free_m2 || 0)} m².`
     : `Machines: ${num(foot)} m² of ${num(+room.area_m2 || geo.w * geo.l)} m². Declared free space: ${num(+room.free_m2 || 0)} m².`]);
   return tips;
 }
-function planSvg(room, geo, items) {
+const edgeGap = (a, b) => Math.hypot(Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), Math.max(0, b.y - (a.y + a.d), a.y - (b.y + b.d)));
+// Would this planned machine work where it stands? Overlaps, the door, walking space, 16 A circuits, declared free floor space.
+function projChecks(room, geo, items, projs, pj) {
+  const fr = lang === 'fr', out = [], others = [...items, ...projs.filter((x) => x !== pj)], nm = (it) => `<b>${esc(it.m.name)}</b>`;
+  const over = others.filter((o) => hit(pj, o, -0.05)), door = doorRect(geo), zones = geo.zones.filter((z) => hit(pj, z, -0.05));
+  if (over.length) out.push(['crit', fr ? `Chevauche ${andList(over.slice(0, 3).map(nm))}.` : `Overlaps ${andList(over.slice(0, 3).map(nm))}.`, 1]);
+  if (door && hit(pj, door, -0.05)) out.push(['crit', fr ? 'Bloque l’ouverture de la porte.' : 'Blocks the door from opening.', 1]);
+  if (!over.length) {
+    const near = others.map((o) => [o, edgeGap(pj, o)]).filter(([, g]) => g < 0.6).sort((a, b) => a[1] - b[1])[0], cm = (g) => `${Math.round(g * 100)} cm`;
+    out.push(near ? ['warn', fr ? `Seulement ${cm(near[1])} avec ${nm(near[0])} : comptez 60 cm pour passer.` : `Only ${cm(near[1])} from ${nm(near[0])}: allow 60 cm to walk past.`, 1]
+      : ['ok', fr ? 'Au moins 60 cm de passage tout autour.' : 'At least 60 cm of walking space all around.']);
+  }
+  if (zones.length) { const zs = andList(zones.map((z) => `<b>${esc(z.name)}</b>`)); out.push(['warn', fr ? `Empiète sur la zone ${zs}.` : `Cuts into the ${zs} area.`, 1]); }
+  if (POWERED.has(pj.key)) {
+    const free = room.power_free == null || room.power_free === '' ? null : +room.power_free, rank = projs.filter((x) => POWERED.has(x.key)).indexOf(pj) + 1;
+    if (free == null) out.push(['warn', fr ? 'Il lui faut une prise 16 A : indiquez les circuits libres de la salle.' : 'It needs a 16 A circuit: enter the room’s free circuits.']);
+    else if (rank > free) out.push(['crit', !free ? (fr ? 'Il lui faut une prise 16 A et la salle n’en a plus de libre : il faudra l’électricien.' : 'It needs a 16 A circuit and the room has none free: you would need an electrician.')
+      : free === 1 ? (fr ? 'Il lui faut une prise 16 A, et le seul circuit libre est déjà pris par un autre projet.' : 'It needs a 16 A circuit, and the only free one is already taken by another project.')
+        : (fr ? `Il lui faut une prise 16 A, et les ${free} circuits libres sont déjà pris par d’autres projets.` : `It needs a 16 A circuit, and all ${free} free circuits are taken by other projects.`)]);
+    else out.push(['ok', fr ? `Prise 16 A : ${pl(free, 'circuit libre', 'circuits libres')} dans la salle, c’est bon.` : `16 A circuit: ${pl(free, 'free circuit', 'free circuits')} in the room, fine.`]);
+  }
+  const free = room.free_m2 == null || room.free_m2 === '' ? null : +room.free_m2, mine = pj.w * pj.d, all = projs.reduce((a, x) => a + x.w * x.d, 0);
+  if (free != null) {
+    const ok = all <= free, many = projs.length > 1;
+    out.push([ok ? 'ok' : 'warn', !free ? (fr ? `La salle est déclarée sans surface libre, et ${many ? `les ${projs.length} projets prennent` : 'ce projet prend'} ${num(many ? all : mine, 1)} m².` : `The room is declared with no free space, and ${many ? `the ${projs.length} projects take` : 'this one takes'} ${num(many ? all : mine, 1)} m².`)
+      : many ? (fr ? `Les ${projs.length} projets prennent ${num(all, 1)} m² sur ${num(free)} m² de surface libre déclarée.` : `The ${projs.length} projects take ${num(all, 1)} m² of the ${num(free)} m² declared free.`)
+        : (fr ? `Prend ${num(mine, 1)} m² sur ${num(free)} m² de surface libre déclarée.` : `Takes ${num(mine, 1)} m² of the ${num(free)} m² declared free.`)]);
+  }
+  return out;
+}
+const projVerdict = (checks) => (checks.some((c) => c[0] === 'crit') ? 'crit' : checks.some((c) => c[0] === 'warn') ? 'warn' : 'ok');
+function planSvg(room, geo, items, projs = []) {
   const mode = ui.planMode, k = stats(), X = (v) => (PAD + v) * PS, W = (geo.w + 2 * PAD) * PS, H = (geo.l + 2 * PAD) * PS;
   const val = (id) => (mode === 'scans' ? D.scans30[id] || 0 : mode === 'repairs' ? (k.byM[id] ? k.byM[id].n : 0) : 0);
   const max = Math.max(1, ...items.map((it) => val(it.m.id))), bin = (v) => Math.min(4, Math.floor((v / max) * 5));
   const open = new Set(openReps().map((r) => r.machine_id)), down = new Set(k.downIds), ov = new Set();
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) if (hit(items[i], items[j], -0.05)) { ov.add(items[i].m.id); ov.add(items[j].m.id); }
+  for (const pj of projs) if (projVerdict(projChecks(room, geo, items, projs, pj)) === 'crit') ov.add(pj.m.id);
   const ts = W / 760, fit = (txt, room_, want) => Math.min(want, (room_ * 0.9) / (Math.max(3, txt.length) * 0.56));
   let s = `<svg class="plan" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(room.name)}" style="--ts:${ts.toFixed(3)}"><defs><pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" style="fill:var(--bg)"/><rect width="3" height="12" style="fill:var(--line)"/></pattern></defs>`;
   s += `<rect class="floor" x="${X(0)}" y="${X(0)}" width="${geo.w * PS}" height="${geo.l * PS}"/>`;
@@ -591,35 +676,46 @@ function planSvg(room, geo, items) {
     s += `<line class="doorgap" x1="${dx}" y1="${y}" x2="${dx + dw}" y2="${y}"/><path class="door" d="M${dx} ${y} V${y - dw} A${dw} ${dw} 0 0 1 ${dx + dw} ${y}"/>`;
   }
   s += `<text class="dim" style="font-size:${(12 * ts).toFixed(1)}px" x="${X(geo.w / 2)}" y="${X(0) - 9 * ts}">${num(geo.w, 1)} m</text><text class="dim" style="font-size:${(12 * ts).toFixed(1)}px" transform="translate(${X(0) - 9 * ts} ${X(geo.l / 2)}) rotate(-90)">${num(geo.l, 1)} m</text>`;
-  for (const it of items) {
-    const id = it.m.id, w = it.w * PS, h = it.d * PS, b = mode === 'machines' ? -1 : bin(val(id)), tall = it.d > it.w * 1.25;
-    const pic = mode === 'machines' && SKETCH && it.w >= 1.4 && it.d >= 1.0 ? SKETCH.svgFor(it.m) : '', st = down.has(id) ? 'down' : open.has(id) ? 'issue' : '';
-    const code = id.toUpperCase(), v = num(val(id)), long = tall ? h : w, short = tall ? w : h;
+  for (const it of [...items, ...projs]) {
+    const pj = !!it.proj, id = it.m.id, w = it.w * PS, h = it.d * PS, b = mode === 'machines' || pj ? -1 : bin(val(id)), tall = it.d > it.w * 1.25;
+    const pic = (mode === 'machines' || pj) && SKETCH && it.w >= 1.4 && it.d >= 1.0 ? (pj ? SKETCH.all[it.key] || '' : SKETCH.svgFor(it.m)) : '', st = pj ? '' : down.has(id) ? 'down' : open.has(id) ? 'issue' : '';
+    const code = pj ? t('projTag') : id.toUpperCase(), v = num(val(id)), long = tall ? h : w, short = tall ? w : h;
     const fc = fit(code, long, 12.5 * ts), fv = fit(v, long, 17 * ts), two = b >= 0 && short >= (fc + fv) * 1.05;
     const rot = (x, y) => (tall ? ` transform="translate(${x} ${y}) rotate(-90)" x="0" y="0"` : ` x="${x}" y="${y}"`);
     const lab = b < 0 ? `<text style="font-size:${fc.toFixed(1)}px"${pic ? ` x="${w / 2}" y="${h - fc * 0.85}"` : rot(w / 2, h / 2)}>${esc(code)}</text>`
       : two ? (tall ? `<text style="font-size:${fc.toFixed(1)}px" class="sub"${rot(w / 2 - fv * 0.55, h / 2)}>${esc(code)}</text><text style="font-size:${fv.toFixed(1)}px"${rot(w / 2 + fc * 0.6, h / 2)}>${v}</text>`
         : `<text style="font-size:${fc.toFixed(1)}px" class="sub" x="${w / 2}" y="${h / 2 - fv * 0.55}">${esc(code)}</text><text style="font-size:${fv.toFixed(1)}px" x="${w / 2}" y="${h / 2 + fc * 0.6}">${v}</text>`)
       : `<text style="font-size:${fv.toFixed(1)}px"${rot(w / 2, h / 2)}>${v}</text>`;
-    s += `<g class="pm${ui.planSel === id ? ' sel' : ''}${ov.has(id) ? ' ov' : ''}${b >= 0 ? ' hm' + b : ''}" id="pm-${esc(id)}" data-id="${esc(id)}" transform="translate(${X(it.x)} ${X(it.y)})" tabindex="0" role="button" aria-label="${esc(it.m.name)}${b >= 0 ? ' · ' + v : ''}">
-      <title>${esc(it.m.name)}${b >= 0 ? ' · ' + v : ''}</title><rect class="tile" width="${w}" height="${h}" rx="${(5 * ts).toFixed(1)}"/>
+    const aria = `${esc(it.m.name)}${pj ? ' · ' + T('projTag') : b >= 0 ? ' · ' + v : ''}`;
+    s += `<g class="pm${pj ? ' proj' : ''}${ui.planSel === id ? ' sel' : ''}${ov.has(id) ? ' ov' : ''}${b >= 0 ? ' hm' + b : ''}" id="${pj ? 'pp-' + esc(it.p.id) : 'pm-' + esc(id)}" data-id="${esc(id)}" transform="translate(${X(it.x)} ${X(it.y)})" tabindex="0" role="button" aria-label="${aria}">
+      <title>${aria}</title><rect class="tile" width="${w}" height="${h}" rx="${(5 * ts).toFixed(1)}"/>
       ${pic ? pic.replace('<svg class="sk"', `<svg class="sk" x="4" y="4" width="${w - 8}" height="${Math.max(10, h - fc * 1.7 - 4)}" preserveAspectRatio="xMidYMid meet"`) : ''}${lab}
       ${st ? `<circle class="sdot ${st}" cx="${w - 6 * ts}" cy="${6 * ts}" r="${(4.5 * ts).toFixed(1)}"/>` : ''}</g>`;
   }
   return s + '</svg>';
 }
-function planSide(room, geo, items) {
-  const sel = items.find((it) => it.m.id === ui.planSel), k = stats();
+function projCard(room, geo, items, projs, pj) {
+  const checks = projChecks(room, geo, items, projs, pj), v = projVerdict(checks), ic = { ok: I.check, warn: I.alert || I.x, crit: I.x }, pic = SKETCH && SKETCH.all[pj.key];
+  return `<section class="card plan-sel plan-proj">${pic ? `<div class="tk-pic">${pic}<span class="code ptag">${T('projTag')}</span></div>` : ''}
+    <h3>${esc(pj.p.name)}</h3><div class="plan-chips"><span class="chip ${{ ok: 'good', warn: 'serious', crit: 'crit' }[v]} verdict">${T('proj_' + v)}</span><span class="muted small">${esc(kindName(pj.key))} · ${num(pj.w, 1)} × ${num(pj.d, 1)} m</span></div>
+    <ul class="checks">${checks.map(([c, txt]) => `<li class="${c}">${ic[c]}<span>${txt}</span></li>`).join('')}</ul>
+    <div class="row"><button type="button" class="btn btn-sm" data-act="planRotate" data-id="${esc(pj.m.id)}">${I.rotate}${T('planRotate')}</button>${checks.some((c) => c[2] && c[0] !== 'ok') ? `<button type="button" class="btn btn-sm" data-act="projFind" data-id="${esc(pj.p.id)}">${I.area}${T('projFind')}</button>` : ''}</div>
+    <div class="row"><button type="button" class="btn btn-sm btn-primary" data-act="projReal" data-id="${esc(pj.p.id)}">${I.check}${T('projReal')}</button><button type="button" class="btn btn-sm" data-act="projDel" data-id="${esc(pj.p.id)}">${I.trash}${T('projDel')}</button></div>
+    <p class="muted small pnote">${T('projNote')}</p></section>`;
+}
+function planSide(room, geo, items, projs = []) {
+  const sel = items.find((it) => it.m.id === ui.planSel), pj = projs.find((it) => it.m.id === ui.planSel), k = stats();
   let h = '';
-  if (sel) {
+  if (pj) h += projCard(room, geo, items, projs, pj);
+  else if (sel) {
     const m = sel.m, c = k.byM[m.id], sc = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = sc.likes + sc.dislikes, svg = SKETCH ? SKETCH.svgFor(m) : '';
     h += `<section class="card plan-sel">${svg ? `<div class="tk-pic">${svg}<span class="code">${esc(m.id.toUpperCase())}</span></div>` : ''}
       <h3>${esc(m.name)}</h3><div class="plan-chips">${mChip(machineState(m.id))}<span class="muted small">${num(sel.w, 1)} × ${num(sel.d, 1)} m</span></div>
       <dl class="kv"><div><dt>${T('scans30')}</dt><dd>${num(D.scans30[m.id] || 0)}</dd></div><div><dt>${T('rating')}</dt><dd>${n ? Math.round((100 * sc.likes) / n) + (lang === 'fr' ? ' %' : '%') : '—'}</dd></div>
       <div><dt>${T('repairs12')}</dt><dd>${c ? c.n : 0}</dd></div><div><dt>${T('cost12')}</dt><dd>${esc(chf(c ? c.cost : 0))}</dd></div></dl>
-      <div class="row"><button type="button" class="btn btn-sm" data-act="planRotate" data-id="${esc(m.id)}">${I.rotate}${T('planRotate')}</button><a class="btn btn-sm" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div></section>`;
+      <div class="row"><button type="button" class="btn btn-sm" data-act="planRotate" data-id="${esc(m.id)}">${I.rotate}${T('planRotate')}</button><button type="button" class="btn btn-sm" data-act="showQr" data-id="${esc(m.id)}">${I.qr}${T('planQr')}</button><a class="btn btn-sm" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div></section>`;
   } else h += `<section class="card plan-hint">${I.layers}<p>${T('planHint')}</p></section>`;
-  h += `<section class="card"><h2 class="plan-h">${T('planTips')}</h2><ul class="tips">${planTips(room, geo, items).map(([ic, title, body, cls]) => `<li class="${cls || ''}">${ic}<div><b>${title}</b><p>${body}</p></div></li>`).join('')}</ul></section>`;
+  h += `<section class="card"><h2 class="plan-h">${T('planTips')}</h2><ul class="tips">${planTips(room, geo, items, projs).map(([ic, title, body, cls]) => `<li class="${cls || ''}">${ic}<div><b>${title}</b><p>${body}</p></div></li>`).join('')}</ul></section>`;
   const f = (v, u) => (v == null || v === '' ? '—' : num(+v, u === 'm' ? 1 : 0) + (u ? ' ' + u : ''));
   h += `<section class="card"><div class="plan-h2"><h2 class="plan-h">${T('planRoom')}</h2><a class="small" href="#admin-rooms">${T('planEdit')}</a></div>
     <dl class="kv"><div><dt>${T('area')}</dt><dd>${f(room.area_m2, 'm²')}</dd></div><div><dt>${T('freeArea')}</dt><dd>${f(room.free_m2, 'm²')}</dd></div>
@@ -631,16 +727,16 @@ function viewPlan() {
   if (!D.rooms.length) return `<div class="card"><p class="empty">${T('noReports')}</p></div>`;
   const count = (r) => D.machines.filter((m) => m.room_id === r.id).length;
   if (!D.rooms.some((r) => r.id === ui.planRoom)) ui.planRoom = [...D.rooms].sort((a, b) => count(b) - count(a))[0].id;
-  const room = roomById(ui.planRoom), { geo, items } = planItems(room), mode = ui.planMode, k = stats();
-  if (ui.planSel && !items.some((it) => it.m.id === ui.planSel)) ui.planSel = null;
+  const room = roomById(ui.planRoom), { geo, items, projs } = planItems(room), mode = ui.planMode, k = stats();
+  if (ui.planSel && !items.some((it) => it.m.id === ui.planSel) && !projs.some((it) => it.m.id === ui.planSel)) ui.planSel = null;
   const val = (id) => (mode === 'scans' ? D.scans30[id] || 0 : k.byM[id] ? k.byM[id].n : 0), max = Math.max(1, ...items.map((it) => val(it.m.id)));
   return `<div class="plan-top"><div class="tabs" role="tablist" aria-label="${T('planRoom')}">${D.rooms.map((r) => `<button type="button" role="tab" aria-selected="${r.id === room.id}" data-act="planRoom" data-v="${esc(r.id)}">${esc(r.name)}<span class="count">${count(r)}</span></button>`).join('')}</div>
     <div class="seg3" role="radiogroup">${['machines', 'scans', 'repairs'].map((m) => `<button type="button" role="radio" aria-checked="${mode === m}" data-act="planMode" data-v="${m}">${T('planM_' + m)}</button>`).join('')}</div></div>
-  <div class="plan-grid"><div><div class="plan-card">${planSvg(room, geo, items)}
-    ${mode === 'machines' ? `<p class="plan-key"><span><i class="sdot down"></i>${T('mst_down')}</span><span><i class="sdot issue"></i>${T('mst_issue')}</span></p>`
+  <div class="plan-grid"><div><div class="plan-card">${planSvg(room, geo, items, projs)}
+    ${mode === 'machines' ? `<p class="plan-key"><span><i class="sdot down"></i>${T('mst_down')}</span><span><i class="sdot issue"></i>${T('mst_issue')}</span>${projs.length ? `<span><i class="pkey"></i>${T('projLegend')}</span>` : ''}</p>`
       : `<div class="plan-key"><span>${T('planM_' + mode)}</span><span class="ramp">${[0, 1, 2, 3, 4].map((i) => `<i class="hm${i}"></i>`).join('')}</span><span class="muted">0 – ${num(max)}</span></div>`}</div>
-    <div class="row plan-foot"><button type="button" class="btn btn-sm" data-act="planReset">${I.rotate}${ui.planResetArm ? T('resetConfirm') : T('planReset')}</button></div></div>
-    <aside class="plan-side">${planSide(room, geo, items)}</aside></div>`;
+    <div class="row plan-foot"><button type="button" class="btn btn-sm btn-primary" data-act="planAdd">${I.plus}${T('planAdd')}</button><button type="button" class="btn btn-sm" data-act="planReset">${I.rotate}${ui.planResetArm ? T('resetConfirm') : T('planReset')}</button></div></div>
+    <aside class="plan-side">${planSide(room, geo, items, projs)}</aside></div>`;
 }
 async function planSave(list, okMsg) {
   const prev = D.layout || {};
@@ -649,11 +745,19 @@ async function planSave(list, okMsg) {
   render();
   if (!(await adminDo(() => api.moveMachines(list), okMsg))) { D.layout = prev; render(); }
 }
+async function projSave(list, okMsg) {
+  const prev = D.planned || [];
+  D.planned = prev.map((p) => { const n = list.find((x) => x.id === p.id); return n ? { ...p, x: n.x, y: n.y, rot: n.r } : p; });
+  render();
+  if (!(await adminDo(() => api.movePlanned(list), okMsg))) { D.planned = prev; render(); }
+}
+const placeSave = (it, x, y, r, okMsg) => (it.proj ? projSave([{ id: it.p.id, x, y, r }], okMsg) : planSave([{ id: it.m.id, x, y, r }], okMsg));
+const planAll = (room) => { const o = planItems(room); return { ...o, all: [...o.items, ...o.projs] }; };
 // Drag a machine on the plan (mouse, pen or finger); a click without moving just selects it.
 function planPointer(e) {
   const g = e.target.closest && e.target.closest('svg.plan .pm');
   if (!g || e.button > 0 || ui.busy) return;
-  const room = roomById(ui.planRoom), { geo, items } = planItems(room), it = items.find((x) => x.m.id === g.dataset.id), svg = g.ownerSVGElement;
+  const room = roomById(ui.planRoom), { geo, all } = planAll(room), it = all.find((x) => x.m.id === g.dataset.id), svg = g.ownerSVGElement;
   if (!it || !svg) return;
   e.preventDefault();
   const inv = svg.getScreenCTM().inverse(), at = (ev) => new DOMPoint(ev.clientX, ev.clientY).matrixTransform(inv), p0 = at(e), d = { moved: false, x: it.x, y: it.y };
@@ -668,7 +772,7 @@ function planPointer(e) {
   const up = () => {
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     ui.dragging = false; ui.planSel = it.m.id;
-    if (d.moved && (d.x !== it.x || d.y !== it.y)) planSave([{ id: it.m.id, x: d.x, y: d.y, r: it.r }]); else render();
+    if (d.moved && (d.x !== it.x || d.y !== it.y)) placeSave(it, d.x, d.y, it.r); else render();
   };
   window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 }
@@ -679,12 +783,12 @@ function planKey(e) {
   const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!dir && e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
-  const { geo, items } = planItems(roomById(ui.planRoom)), it = items.find((x) => x.m.id === g.dataset.id);
+  const { geo, all } = planAll(roomById(ui.planRoom)), it = all.find((x) => x.m.id === g.dataset.id);
   if (!it) return;
   ui.planSel = it.m.id;
   if (!dir) { render(); return; }
   const step = e.shiftKey ? 0.5 : 0.1, c = clampIn(geo, { ...it, x: it.x + dir[0] * step, y: it.y + dir[1] * step });
-  planSave([{ id: it.m.id, x: c.x, y: c.y, r: it.r }]);
+  placeSave(it, c.x, c.y, it.r);
 }
 
 /* ---------- QR codes ---------- */
@@ -1114,9 +1218,22 @@ function modalHtml() {
     const m = machineById(md.id);
     if (!m) return '';
     const url = qrUrl(m.id);
-    return shell(esc(m.name), `<p class="muted">${T('qrFor')}</p><div class="qr-big">${qrSvg(url)}</div><p class="qr-url"><code>${esc(url)}</code></p>
+    return shell(`<span class="code">${esc(m.id.toUpperCase())}</span> ${esc(m.name)}`, `<p class="muted">${T('qrFor')}</p><div class="qr-big">${qrSvg(url)}</div><p class="qr-url"><code>${esc(url)}</code></p>
       ${urlIsLocal() ? `<p class="warnbox">${T('qrWarnLocal')}</p>` : ''}
       <div class="row"><button type="button" class="btn" data-act="copyLink" data-url="${esc(url)}">${I.copy}${T('copyLink')}</button><button type="button" class="btn" data-act="printOne" data-id="${esc(m.id)}">${I.print}${T('printOne')}</button><a class="btn btn-primary grow" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div>`);
+  }
+  if (md.kind === 'planAdd') {
+    const room = roomById(ui.planRoom);
+    if (!room) return '';
+    const real = md.mode === 'real', nx = nextOfKind(md.type), dim = (k) => (FOOT[k] || [1.5, 1.2]).map((v) => num(v, 1)).join(' × ') + ' m';
+    return shell(`${T('planAdd')} · ${esc(room.name)}`, `<form data-form="planAdd" novalidate>
+      <div class="seg3 pa-mode" role="radiogroup" aria-label="${T('paModeL')}">${['proj', 'real'].map((v) => `<button type="button" role="radio" aria-checked="${md.mode === v}" data-act="paMode" data-v="${v}">${v === 'proj' ? I.layers : I.check}${T('pa_' + v)}</button>`).join('')}</div>
+      <p class="muted small pa-help">${T('pa_' + md.mode + 'D')}</p>
+      <fieldset class="pa-kinds"><legend class="lbl">${T('paType')}</legend><div class="kgrid">${Object.keys(KINDS).map((k) => `<label class="kopt"><input type="radio" id="pa-k-${k}" name="kind" value="${k}" data-act="paType"${k === md.type ? ' checked' : ''}><span class="kpic">${SKETCH && SKETCH.all[k] ? SKETCH.all[k] : ''}</span><span class="kname">${esc(kindName(k))}</span><span class="kdim">${dim(k)}${POWERED.has(k) ? ' · 16 A' : ''}</span></label>`).join('')}</div></fieldset>
+      <label class="lbl" for="pa-name">${T('paName')}</label><input id="pa-name" name="name" maxlength="60" autocomplete="off" placeholder="${esc(nx.name)}">
+      ${real ? `<p class="muted small pa-code">${T('paCode', { c: nx.id.toUpperCase() })}</p>` : ''}
+      ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-act="closeModal">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${I.plus}${T(real ? 'paGoReal' : 'paGo')}</button></div></form>`);
   }
   if (md.kind === 'delMachine') {
     const m = machineById(md.id);
@@ -1290,10 +1407,10 @@ const ACT = {
   planRoom: (el) => { ui.planRoom = el.dataset.v; ui.planSel = null; ui.planResetArm = false; render(); },
   planMode: (el) => { ui.planMode = el.dataset.v; render(); },
   planRotate: (el) => {
-    const { geo, items } = planItems(roomById(ui.planRoom)), it = items.find((x) => x.m.id === el.dataset.id);
+    const { geo, all } = planAll(roomById(ui.planRoom)), it = all.find((x) => x.m.id === el.dataset.id);
     if (!it) return;
     const [cx, cy] = ctr(it), n = clampIn(geo, (() => { const o = placeAt({ ...it }, 0, 0, it.r ? 0 : 90); o.x = cx - o.w / 2; o.y = cy - o.d / 2; return o; })());
-    planSave([{ id: it.m.id, x: n.x, y: n.y, r: n.r }]);
+    placeSave(it, n.x, n.y, n.r);
   },
   planSwap: (el) => {
     const { geo, items } = planItems(roomById(ui.planRoom)), c = planCrowd(geo, items), b = c && c.best;
@@ -1309,6 +1426,39 @@ const ACT = {
     if (!(await adminDo(() => api.resetLayout(ids), t('planResetDone')))) { D.layout = prev; render(); }
   },
   sugPick: (el) => { ui.sugEditStatus = el.dataset.v; render(); },
+  planAdd: () => {
+    const room = roomById(ui.planRoom), have = {};
+    for (const it of room ? planItems(room).items : []) if (KINDS[it.key]) have[it.key] = (have[it.key] || 0) + 1;
+    const type = Object.keys(have).sort((a, b) => have[b] - have[a])[0] || 'treadmill';
+    ui.modal = { kind: 'planAdd', mode: 'proj', type }; ui.formErr = ''; render();
+    const el = document.getElementById('pa-k-' + type), box = el && el.closest('.kopt');
+    if (box) box.scrollIntoView({ block: 'nearest' });
+  },
+  paMode: (el) => { if (ui.modal) ui.modal.mode = el.dataset.v; render(); },
+  paType: (el) => { if (ui.modal && KINDS[el.value]) ui.modal.type = el.value; render(); },
+  projFind: (el) => {
+    const { geo, items, projs } = planItems(roomById(ui.planRoom)), pj = projs.find((x) => x.p.id === el.dataset.id);
+    if (!pj) return;
+    const sp = projSpot(geo, items, projs, pj);
+    if (!sp) { toast(T('projNoSpot'), 'err'); return; }
+    ui.planSel = pj.m.id; projSave([{ id: pj.p.id, x: sp.x, y: sp.y, r: sp.r }], t('projMoved'));
+  },
+  projReal: async (el) => {
+    const p = (D.planned || []).find((x) => x.id === el.dataset.id);
+    if (!p) return;
+    const nx = nextOfKind(p.kind), id = nx.id, name = p.name.replace(/ \d+$/, '') === kindName(p.kind) ? nx.name : p.name;
+    const ok = await adminDo(async () => {
+      await api.addMachine({ id, name, category: KINDS[p.kind] ? KINDS[p.kind][2] : 'strength', room_id: p.room_id });
+      await api.moveMachines([{ id, x: +p.x, y: +p.y, r: +p.rot || 0 }]);
+      await api.deletePlanned(p.id);
+    }, t('added'));
+    if (ok) { ui.planSel = id; ui.modal = { kind: 'qr', id }; render(); }
+  },
+  projDel: async (el) => {
+    const id = el.dataset.id, prev = D.planned || [];
+    D.planned = prev.filter((x) => x.id !== id); ui.planSel = null; render();
+    if (!(await adminDo(() => api.deletePlanned(id), t('projRemoved')))) { D.planned = prev; render(); }
+  },
   showQr: (el) => { ui.modal = { kind: 'qr', id: el.dataset.id }; render(); },
   addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
   copyLink: async (el) => { const u = el.dataset.url; try { await navigator.clipboard.writeText(u); toast(T('copied')); } catch (e) { toast(esc(u)); } },
@@ -1371,6 +1521,21 @@ const FORMS = {
     for (const [key, [col]] of Object.entries(FIELD)) { const v = parseFloat(f.elements[key].value.replace(',', '.')); p[col] = Number.isFinite(v) ? v : null; }
     p.notes = f.elements.notes.value.trim().slice(0, 400);
     await adminDo(() => api.updateRoom(f.dataset.id, p), t('saved'));
+  },
+  async planAdd(f) {
+    const md = ui.modal, room = roomById(ui.planRoom), kind = md && md.type;
+    if (!room || !KINDS[kind]) return;
+    const typed = f.elements.name.value.trim().slice(0, 60), nx = nextOfKind(kind), name = typed.length >= 2 ? typed : nx.name;
+    const { geo, items, projs } = planItems(room), [fw, fd] = FOOT[kind] || [1.5, 1.2], twin = items.find((x) => x.key === kind), it = placeAt({ fw, fd }, 0, 0, twin ? twin.r : 0);
+    const sp = projSpot(geo, items, projs, it), at = sp || { x: 0.3, y: 0.3, r: 0 };
+    if (md.mode === 'real') {
+      const id = nx.id;
+      const ok = await adminDo(async () => { await api.addMachine({ id, name, category: KINDS[kind][2], room_id: room.id }); await api.moveMachines([{ id, x: at.x, y: at.y, r: at.r }]); }, t('added'));
+      if (ok) { ui.planSel = id; ui.modal = { kind: 'qr', id }; render(); }
+      return;
+    }
+    const p = { id: uid(), room_id: room.id, kind, name, x: at.x, y: at.y, rot: at.r };
+    if (await adminDo(() => api.addPlanned(p), t(sp ? 'projAdded' : 'projAddedTight'))) { ui.planSel = 'p:' + p.id; ui.modal = null; render(); }
   },
   async addMachine(f) {
     const name = f.elements.name.value.trim();

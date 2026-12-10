@@ -395,6 +395,44 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 .plan .pm.sel .tile,.plan .pm:focus-visible .tile{stroke:var(--accent);stroke-width:calc(3.5px * var(--ts, 1))}
 .plan .pm.drag .tile{stroke:var(--accent);stroke-width:5;filter:drop-shadow(0 8px 12px rgba(0,0,0,.28))}
 .plan .pm.ov .tile{stroke:var(--crit);stroke-dasharray:9 5}
+.pm.proj .tile{fill:var(--accent-soft);stroke:var(--accent);stroke-width:calc(2.2px * var(--ts, 1));stroke-dasharray:calc(8px * var(--ts, 1)) calc(5px * var(--ts, 1))}
+.pm.proj text{fill:var(--accent);letter-spacing:.04em}
+.pm.proj .sk{opacity:.7}
+.pm.proj.sel .tile{stroke-width:calc(3.5px * var(--ts, 1))}
+.pm.proj.ov .tile{stroke:var(--crit);fill:var(--crit-bg)}
+.pm.proj.ov text{fill:var(--crit)}
+.plan-key i.pkey{width:16px;height:11px;border-radius:3px;border:2px dashed var(--accent);background:var(--accent-soft)}
+.plan-foot{gap:8px}
+.plan-proj .tk-pic .sk{filter:none;opacity:.8}
+.plan-proj .ptag{background:var(--accent);color:#fff}
+.verdict .i{width:15px;height:15px}
+.checks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;line-height:1.4;color:var(--muted)}
+.checks li b{color:var(--ink)}
+.checks li .i{width:17px;height:17px;margin-top:1px}
+.checks li.ok .i{color:var(--good)}
+.checks li.warn .i{color:var(--serious)}
+.checks li.crit .i{color:var(--crit)}
+.checks li.crit{color:var(--ink)}
+.plan-proj .row{margin-top:12px;gap:8px}
+.plan-proj .pnote{margin:12px 0 0}
+.pa-mode{display:flex;width:100%;margin-top:6px}
+.pa-mode button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pa-mode .i{width:17px;height:17px}
+.pa-help{margin:8px 2px 4px;min-height:2.8em}
+.pa-kinds{border:0;margin:6px 0 0;padding:0;min-width:0}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:min(46vh,420px);overflow:auto;padding:2px}
+.kopt{position:relative;display:grid;justify-items:center;text-align:center;gap:2px;padding:8px 6px 7px;border:1.5px solid var(--line2);border-radius:12px;background:var(--surface);cursor:pointer}
+.kopt input{position:absolute;opacity:0;width:1px;height:1px}
+.kopt:hover{border-color:var(--muted)}
+.kopt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:var(--accent-soft)}
+.kopt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.kpic{display:block;width:100%;height:58px}
+.kpic .sk{width:100%;height:100%}
+.kname{font:700 15px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.kdim{font-size:12px;color:var(--muted)}
+.pa-code{margin:8px 2px 0}
+.sheet-head h2 .code{vertical-align:.18em;margin-right:4px}
 .plan .pm.hm0 .tile{fill:var(--hm0)}.plan .pm.hm1 .tile{fill:var(--hm1)}.plan .pm.hm2 .tile{fill:var(--hm2)}.plan .pm.hm3 .tile{fill:var(--hm3)}.plan .pm.hm4 .tile{fill:var(--hm4)}
 .plan .pm.hm0 text{fill:var(--hmt0)}.plan .pm.hm1 text{fill:var(--hmt1)}.plan .pm.hm2 text{fill:var(--hmt2)}.plan .pm.hm3 text{fill:var(--hmt3)}.plan .pm.hm4 text{fill:var(--hmt4)}
 .plan .pm[class*=hm] .tile{stroke:var(--line2);stroke-width:1.5}
@@ -500,6 +538,6 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 <script src="sketches.js?v=5"></script>
 <script src="guides.js?v=2"></script>
 <script src="moves.js?v=1"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
