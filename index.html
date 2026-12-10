@@ -450,14 +450,44 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 .qr-url{text-align:center;margin:0}.qr-url code{font-size:13px;overflow-wrap:anywhere;color:var(--muted)}
 .qr-sheet{max-width:1040px;margin:0 auto;padding:20px max(3vw,16px) 56px}
 .qr-intro{margin-bottom:20px}.qr-intro h1{margin-bottom:8px}.qr-intro p{margin:0 0 10px}
-.stickers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-.sticker{border:1.5px dashed #b9b9b2;border-radius:14px;padding:14px 12px;display:grid;justify-items:center;text-align:center;gap:4px;background:#fff;color:#111;break-inside:avoid}
-.st-top{display:flex;align-items:center;gap:6px;font-size:12px;color:#555}.st-top b{font:700 15px "Barlow Condensed",sans-serif;color:#111}
-.sticker .qr{width:150px;height:150px}
-.st-name{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-top:2px}
-.st-code{font:700 13px "Barlow Condensed",sans-serif;background:#111;color:#fff;border-radius:5px;padding:3px 6px}
-.st-lines{display:grid;font-size:12px;color:#333;margin-top:4px;line-height:1.3}
-@media print{@page{size:A4;margin:10mm}body{background:#fff}.noprint,#toasts,#tip{display:none!important}.qr-sheet{padding:0;max-width:none}.stickers{grid-template-columns:repeat(3,1fr);gap:5mm}.sticker{padding:4mm;border-color:#999}}
+.qpicks{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.qpick{display:inline-flex;align-items:center;gap:7px;padding:6px 10px 6px 8px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);font-size:14px;cursor:pointer}
+.qpick input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.qpick .code{font-size:12px;padding:3px 5px}
+.qcount{font-size:14px;align-self:center}
+.qpages{display:grid;gap:24px;justify-content:center;overflow-x:auto;padding-bottom:8px}
+.qpage{position:relative;width:210mm;height:297mm;box-sizing:border-box;padding-top:37.5mm;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.18);display:grid;justify-content:center;align-content:start}
+.qgrid{display:grid;grid-template-columns:74mm 74mm;grid-auto-rows:105mm;gap:12mm 16mm}
+.qnote{position:absolute;left:0;right:0;bottom:12mm;margin:0;text-align:center;font:9pt Barlow,sans-serif;color:#666}
+.stk{position:relative;width:74mm;height:105mm;border-radius:5mm;overflow:hidden;background:#16181B;color:#fff;outline:.25mm dashed #9aa0a6;outline-offset:2mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.stk *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.stk-head{position:relative;height:26mm;background:var(--plate);color:var(--ink);padding:3.6mm 5mm 0;overflow:hidden}
+.stk-plate{position:absolute;width:30mm;height:30mm;right:-12mm;top:-11mm;opacity:.2}
+.stk-brand{position:absolute;right:4.6mm;top:3.2mm;display:flex;align-items:center;gap:1.2mm;font:700 3.1mm/1 "Barlow Condensed",sans-serif}
+.stk-logo{width:4.4mm;height:4.4mm}
+.stk-kicker{margin:0;font:600 3.2mm/1 "Barlow Condensed",sans-serif;letter-spacing:.01em;opacity:.92}
+.stk-cta{margin:1.1mm 0 0;font:700 12.4mm/.9 "Barlow Condensed",sans-serif;letter-spacing:-.01em;text-transform:uppercase;color:var(--ink)}
+.stk-en{margin:1mm 0 0;font:600 3.2mm/1 "Barlow Condensed",sans-serif;opacity:.92}
+.stk-frame{position:absolute;left:8mm;top:29.5mm;width:58mm;height:58mm}
+.stk-card{position:absolute;inset:3mm;background:#fff;border-radius:2.6mm;display:grid;place-items:center}
+.stk-card svg{display:block;width:49.5mm;height:49.5mm}
+.stk-frame .c{position:absolute;width:9mm;height:9mm;border:1.2mm solid var(--plate)}
+.stk-frame .tl{left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:3mm}
+.stk-frame .tr{right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:3mm}
+.stk-frame .bl{left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:3mm}
+.stk-frame .br{right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:3mm}
+.stk-name{position:absolute;left:5mm;right:5mm;top:89.6mm;display:flex;align-items:center;gap:2mm}
+.stk-name h3{margin:0;font:700 5.6mm/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.stk-code{flex:none;font:700 3.1mm/1 "Barlow Condensed",sans-serif;background:var(--plate);color:var(--ink);border-radius:1mm;padding:.75mm 1.3mm .6mm}
+.stk-acts{position:absolute;left:5mm;right:5mm;top:95.6mm;margin:0;padding:0;list-style:none;display:flex;justify-content:space-between}
+.stk-acts li{display:flex;align-items:center;gap:1.1mm}
+.stk-ic{width:3.6mm;height:3.6mm;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
+.stk-acts span{display:flex;flex-direction:column;font:500 2.2mm/1.05 Barlow,sans-serif;color:#C9CDD2}
+.stk-acts b{font:700 2.45mm/1.05 Barlow,sans-serif;color:#fff}
+.stk-stripes{position:absolute;left:0;right:0;bottom:0;height:2.6mm;background:repeating-linear-gradient(135deg,#F2B705 0 2.4mm,#16181B 2.4mm 4.8mm)}
+.btn-danger{background:var(--crit);border-color:var(--crit);color:#fff}
+.btn-icon{padding-inline:10px}
+@media print{@page{size:A4;margin:0}html,body{background:#fff!important}.noprint,#toasts,#tip{display:none!important}.qr-sheet{padding:0;max-width:none}.qpages{display:block;overflow:visible;padding:0}.qpage{box-shadow:none;margin:0;break-after:page;page-break-after:always}.qpage:last-child{break-after:auto;page-break-after:auto}}
 @media (max-width:600px){.alink span{display:none}.atop{gap:8px}.brow{grid-template-columns:minmax(0,1fr) auto;row-gap:4px}.brow .bl{grid-column:1/-1;white-space:normal}.drow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 3em;row-gap:4px}.drow .dl{grid-column:1/-1;white-space:normal}.tbl{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--muted);font-size:13px;white-space:normal}.stack td:empty{display:none}.stack td.num{text-align:start}.tbl td .acts{justify-content:flex-start}}
 </style>
 <div id="app"><div class="boot">RackScan…</div></div>
@@ -470,6 +500,6 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 <script src="sketches.js?v=5"></script>
 <script src="guides.js?v=2"></script>
 <script src="moves.js?v=1"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

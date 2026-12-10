@@ -95,7 +95,9 @@ const I18N = {
     roomsLead: 'Record what each room can take. Use these constraints when you answer members’ ideas (e.g. “no space for a second rack”).',
     area: 'Floor area', freeArea: 'Free floor space', floorLoad: 'Max floor load', power: 'Free 16 A circuits', ceiling: 'Ceiling height', notes: 'Constraints',
     machinesN: '{n} machines', openN: '{n} open issues',
-    print: 'Print', backDash: 'Back to dashboard', printTip: 'Print on A4 sticker paper (12 per page) and stick one on each machine. Each code opens that machine’s page.',
+    print: 'Print', backDash: 'Back to dashboard', printTip: 'Four stickers per A4 page, in the same design as the demo stickers. Print at “Actual size” with background graphics on, then cut along the dashed lines (74 × 105 mm).',
+    delMachine: 'Delete', delTitle: 'Delete {m}?', delBody: 'Its {r} reports, {a} ratings and {s} QR scans will be deleted too, and its QR code will stop working.', delDone: 'Machine deleted.',
+    qrPickAll: 'All', qrPickNone: 'None', qrN: '{n} stickers', qrN1: '{n} sticker', qrP: '{n} pages', qrP1: '{n} page', qrNone: 'Pick at least one machine to print.', printOne: 'Print its sticker',
     printFail: 'Use Ctrl+P (Cmd+P on a Mac) to print.',
     justNow: 'just now', none: 'none', loading: 'Loading…', loadErr: 'Couldn’t load the data.', loadSlow: 'This is taking longer than usual. Check the connection, then retry.',
     retry: 'Retry', netErr: 'Couldn’t send. Check your connection and try again.', notAllowed: 'Not allowed: sign in again as staff.',
@@ -162,7 +164,9 @@ const I18N = {
     roomsLead: 'Notez ce que chaque salle peut accueillir. Servez-vous de ces contraintes pour répondre aux idées des membres (ex. « pas de place pour un 2e rack »).',
     area: 'Surface', freeArea: 'Surface libre', floorLoad: 'Charge au sol max', power: 'Circuits 16 A libres', ceiling: 'Hauteur sous plafond', notes: 'Contraintes',
     machinesN: '{n} machines', openN: '{n} problèmes ouverts',
-    print: 'Imprimer', backDash: 'Retour au tableau de bord', printTip: 'Imprimez sur du papier autocollant A4 (12 par page) et collez-en un sur chaque machine. Chaque code ouvre la fiche de sa machine.',
+    print: 'Imprimer', backDash: 'Retour au tableau de bord', printTip: 'Quatre étiquettes par page A4, au même design que les étiquettes de démo. Imprimez en « Taille réelle » avec les graphiques d’arrière-plan activés, puis découpez le long des pointillés (74 × 105 mm).',
+    delMachine: 'Supprimer', delTitle: 'Supprimer {m} ?', delBody: 'Ses {r} signalements, {a} avis et {s} scans QR seront aussi supprimés, et son QR code ne marchera plus.', delDone: 'Machine supprimée.',
+    qrPickAll: 'Toutes', qrPickNone: 'Aucune', qrN: '{n} étiquettes', qrN1: '{n} étiquette', qrP: '{n} pages', qrP1: '{n} page', qrNone: 'Choisissez au moins une machine à imprimer.', printOne: 'Imprimer son étiquette',
     printFail: 'Utilisez Ctrl+P (Cmd+P sur Mac) pour imprimer.',
     justNow: 'à l’instant', none: 'aucune', loading: 'Chargement…', loadErr: 'Impossible de charger les données.', loadSlow: 'C’est plus long que d’habitude. Vérifiez la connexion, puis réessayez.',
     retry: 'Réessayer', netErr: 'Envoi impossible. Vérifiez la connexion et réessayez.', notAllowed: 'Action refusée : reconnectez-vous en tant que staff.',
@@ -208,6 +212,7 @@ const I = {
   print: ic('<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>'),
   copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
   back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), book: ic('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8M8 11h6"/>'),
+  trash: ic('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>'),
   play: ic('<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'),
   shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'),
   users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
@@ -221,7 +226,7 @@ const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-
 /* ---------- data ---------- */
 const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
-  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false, planRoom: null, planMode: 'machines', planSel: null, planResetArm: false, dragging: false };
+  repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false, planRoom: null, planMode: 'machines', planSel: null, planResetArm: false, dragging: false, qrSel: null };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
 
 /* Demo mode: the same tables as the database, kept in localStorage */
@@ -305,6 +310,12 @@ const Demo = {
   async updateRoom(id, p) { this.patch(this.st.rooms, id, p); },
   async addMachine(m) { if (this.st.machines.some((x) => x.id === m.id)) throw new Error(t('codeTaken')); this.st.machines.push(m); this.commit(); },
   async moveMachines(list) { const l = this.st.layout || (this.st.layout = {}); for (const p of list) l[p.id] = { x: p.x, y: p.y, r: p.r }; this.commit(); },
+  async deleteMachine(id) {
+    const st = this.st, keep = (x) => x.machine_id !== id;
+    st.machines = st.machines.filter((m) => m.id !== id); st.reports = st.reports.filter(keep); st.ratings = st.ratings.filter(keep); st.scans = st.scans.filter(keep);
+    if (st.layout) delete st.layout[id];
+    this.commit();
+  },
   async resetLayout(ids) { const l = this.st.layout || {}; for (const id of ids) delete l[id]; this.st.layout = l; this.commit(); },
   async reset() { this.st = seedDemo(); this.save(); derive(this.st); seen.reports = null; seen.sugs = null; },
 };
@@ -395,6 +406,7 @@ const Live = {
   updateSuggestion(id, p) { return this.upd('suggestions', id, p); },
   updateRoom(id, p) { return this.upd('rooms', id, p); },
   async addMachine(m) { await this.q(this.sb.from('machines').insert(m)); },
+  async deleteMachine(id) { await this.q(this.sb.from('machines').delete().eq('id', id)); },
   async moveMachines(list) { await this.q(this.sb.from('machine_layout').upsert(list.map((p) => ({ machine_id: p.id, x: p.x, y: p.y, rot: p.r, updated_at: nowIso() })), { onConflict: 'machine_id' })); },
   async resetLayout(ids) { if (ids.length) await this.q(this.sb.from('machine_layout').delete().in('machine_id', ids)); },
   async reset() { /* demo only */ },
@@ -680,9 +692,9 @@ const inFrame = () => { try { return window.top !== window.self; } catch (e) { r
 const baseUrl = () => (CFG.PUBLIC_URL || location.origin + location.pathname).replace(/#.*$/, '');
 const qrUrl = (id) => baseUrl() + '#q-' + id;
 const urlIsLocal = () => !CFG.PUBLIC_URL && (location.protocol === 'file:' || /^(localhost|127\.|0\.0\.0\.0|192\.168\.|10\.)/.test(location.hostname) || inFrame());
-function qrSvg(text) {
+function qrSvg(text, ecc = 'M') {
   if (typeof window.qrcode !== 'function') return '';
-  const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+  const q = window.qrcode(0, ecc); q.addData(text); q.make();
   const n = q.getModuleCount(), pad = 4, v = n + pad * 2;
   let d = '';
   for (let r = 0; r < n; r++) {
@@ -1065,10 +1077,10 @@ function viewSugAdmin() {
 function viewMachinesAdmin() {
   const k = stats();
   const rows = [...D.machines].sort((a, b) => String(a.room_id).localeCompare(String(b.room_id)) || a.id.localeCompare(b.id));
-  return `<div class="toolbar"><div class="row" style="margin:0"><a class="btn btn-primary" href="#qr-sheet">${I.print}${T('printQr')}</a><button type="button" class="btn" data-act="addMachine">${I.plus}${T('addMachine')}</button></div></div>
+  return `<div class="toolbar"><div class="row" style="margin:0"><button type="button" class="btn btn-primary" data-act="printAll">${I.print}${T('printQr')}</button><button type="button" class="btn" data-act="addMachine">${I.plus}${T('addMachine')}</button></div></div>
   <div class="card flush"><table class="tbl stack"><thead><tr><th>${T('machine')}</th><th>${T('room')}</th><th>${T('status')}</th><th class="num">${T('rating')}</th><th class="num">${T('scans30')}</th><th class="num">${T('repairs12')}</th><th class="num">${T('cost12')}</th><th><span class="sr">QR</span></th></tr></thead><tbody>${rows.map((m) => {
     const s = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = s.likes + s.dislikes, c = k.byM[m.id], room = roomById(m.room_id), id = esc(m.id);
-    return `<tr><td><span class="code">${esc(m.id.toUpperCase())}</span> <b>${esc(m.name)}</b></td><td>${esc(room ? room.name : '—')}</td><td>${mChip(machineState(m.id))}</td><td class="num">${n ? Math.round((100 * s.likes) / n) + '%' : '—'} <span class="muted small">(${n})</span></td><td class="num">${num(D.scans30[m.id] || 0)}</td><td class="num">${c ? c.n : 0}</td><td class="num">${esc(chf(c ? c.cost : 0))}</td><td><div class="acts"><button type="button" class="btn btn-sm" data-act="showQr" data-id="${id}">${I.qr}QR</button><a class="btn btn-sm" href="#m-${id}">${T('openPage')}</a></div></td></tr>`;
+    return `<tr><td><span class="code">${esc(m.id.toUpperCase())}</span> <b>${esc(m.name)}</b></td><td>${esc(room ? room.name : '—')}</td><td>${mChip(machineState(m.id))}</td><td class="num">${n ? Math.round((100 * s.likes) / n) + '%' : '—'} <span class="muted small">(${n})</span></td><td class="num">${num(D.scans30[m.id] || 0)}</td><td class="num">${c ? c.n : 0}</td><td class="num">${esc(chf(c ? c.cost : 0))}</td><td><div class="acts"><button type="button" class="btn btn-sm" data-act="showQr" data-id="${id}">${I.qr}QR</button><a class="btn btn-sm" href="#m-${id}">${T('openPage')}</a><button type="button" class="btn btn-sm btn-icon" data-act="askDelMachine" data-id="${id}" aria-label="${T('delMachine')} ${esc(m.name)}" title="${T('delMachine')}">${I.trash}</button></div></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 const FIELD = { area: ['area_m2', 'm²', 1], freeArea: ['free_m2', 'm²', 1], floorLoad: ['floor_load', 'kg/m²', 10], power: ['power_free', '', 1], ceiling: ['ceiling_m', 'm', 0.1] };
@@ -1104,7 +1116,14 @@ function modalHtml() {
     const url = qrUrl(m.id);
     return shell(esc(m.name), `<p class="muted">${T('qrFor')}</p><div class="qr-big">${qrSvg(url)}</div><p class="qr-url"><code>${esc(url)}</code></p>
       ${urlIsLocal() ? `<p class="warnbox">${T('qrWarnLocal')}</p>` : ''}
-      <div class="row"><button type="button" class="btn" data-act="copyLink" data-url="${esc(url)}">${I.copy}${T('copyLink')}</button><a class="btn btn-primary grow" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div>`);
+      <div class="row"><button type="button" class="btn" data-act="copyLink" data-url="${esc(url)}">${I.copy}${T('copyLink')}</button><button type="button" class="btn" data-act="printOne" data-id="${esc(m.id)}">${I.print}${T('printOne')}</button><a class="btn btn-primary grow" href="#m-${esc(m.id)}">${I.ext}${T('openPage')}</a></div>`);
+  }
+  if (md.kind === 'delMachine') {
+    const m = machineById(md.id);
+    if (!m) return '';
+    const cnt = (list) => list.filter((x) => x.machine_id === m.id).length, sc = D.mScore[m.id] || { likes: 0, dislikes: 0 };
+    return shell(T('delTitle', { m: m.name }), `<p><span class="code">${esc(m.id.toUpperCase())}</span> ${esc(m.name)}</p><p class="muted">${T('delBody', { r: cnt(D.reports), a: sc.likes + sc.dislikes, s: D.scans30[m.id] || 0 })}</p>
+      <div class="row"><button type="button" class="btn" data-act="closeModal">${T('cancel')}</button><button type="button" class="btn btn-danger grow" data-act="doDelMachine" data-id="${esc(m.id)}"${ui.busy ? ' disabled' : ''}>${I.trash}${T('delMachine')}</button></div>`);
   }
   if (md.kind === 'addMachine') {
     return shell(T('addMachine'), `<form data-form="addMachine" novalidate>
@@ -1117,16 +1136,35 @@ function modalHtml() {
   }
   return '';
 }
+// Printable stickers, same design as the demo ones: colour header ("Scanne-moi"), QR in a viewfinder,
+// machine code and name, three actions, hazard stripe. Four 74 × 105 mm stickers per A4 page, with cut guides.
+const STK = { red: ['#D7261E', '#FFFFFF'], blue: ['#1F57C3', '#FFFFFF'], yellow: ['#F2B705', '#16181B'], green: ['#1B8F3A', '#FFFFFF'] };
+const STK_ID = { 'lp-01': 'red', 'sr-01': 'blue', 'tm-01': 'yellow', 'lpd-01': 'green' }, STK_CAT = { strength: 'red', free: 'blue', cardio: 'yellow' };
+const stkIc = (d) => `<svg viewBox="0 0 24 24" class="stk-ic" aria-hidden="true">${d}</svg>`;
+function sticker(m) {
+  const [col, ink] = STK[STK_ID[m.id] || STK_CAT[m.category] || 'green'], dark = ink !== '#FFFFFF', bg = dark ? '#FFFFFF' : '#16181B', fg = dark ? '#16181B' : '#FFFFFF';
+  const logo = `<svg viewBox="0 0 32 32" class="stk-logo"><rect width="32" height="32" rx="8" fill="${bg}"/><g fill="none" stroke="${fg}" stroke-width="2.4"><rect x="7" y="7" width="8" height="8" rx="1.5"/><rect x="18" y="18" width="7" height="7" rx="1.5"/></g><g fill="${fg}"><rect x="18" y="7" width="7" height="3" rx="1"/><rect x="18" y="12" width="3.5" height="3" rx="1"/><rect x="7" y="18" width="3" height="7" rx="1"/><rect x="12" y="18" width="3" height="3.5" rx="1"/></g></svg>`;
+  const plate = `<svg class="stk-plate" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="${ink}"><circle cx="50" cy="50" r="47" stroke-width="5"/><circle cx="50" cy="50" r="36" stroke-width="1.5"/><circle cx="50" cy="50" r="13" stroke-width="5"/><circle cx="50" cy="50" r="5" stroke-width="2"/></g></svg>`;
+  return `<section class="stk" style="--plate:${col};--ink:${ink}">
+    <header class="stk-head">${plate}<div class="stk-brand">${logo}<span>${esc(CFG.APP_NAME)}</span></div>
+      <p class="stk-kicker">Un souci&nbsp;? · Une idée&nbsp;?</p><h2 class="stk-cta">Scanne-moi</h2><p class="stk-en">Scan me · problem or idea?</p></header>
+    <div class="stk-frame"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="stk-card">${qrSvg(qrUrl(m.id), 'H')}</div></div>
+    <div class="stk-name"><span class="stk-code">${esc(m.id.toUpperCase())}</span><h3>${esc(m.name)}</h3></div>
+    <ul class="stk-acts"><li>${stkIc(I.wrench.replace(/^<svg[^>]*>|<\/svg>$/g, ''))}<span><b>Signaler</b>Report</span></li><li>${stkIc(I.thumbUp.replace(/^<svg[^>]*>|<\/svg>$/g, ''))}<span><b>Noter</b>Rate</span></li><li>${stkIc(I.bulb.replace(/^<svg[^>]*>|<\/svg>$/g, ''))}<span><b>Proposer</b>Suggest</span></li></ul>
+    <div class="stk-stripes" aria-hidden="true"></div></section>`;
+}
 function viewQrSheet() {
+  const all = [...D.machines].sort((a, b) => String(a.room_id).localeCompare(String(b.room_id)) || a.id.localeCompare(b.id));
+  const sel = ui.qrSel, list = all.filter((m) => !sel || sel.has(m.id)), pages = [];
+  for (let i = 0; i < list.length; i += 4) pages.push(list.slice(i, i + 4));
+  const n = list.length, cnt = `${T(n === 1 ? 'qrN1' : 'qrN', { n })} · ${T(pages.length === 1 ? 'qrP1' : 'qrP', { n: pages.length })}`;
   return `<header class="atop noprint">${brand('#admin')}<span class="sp"></span><a class="alink" href="#admin-machines">${I.back}<span>${T('backDash')}</span></a>${langToggle()}</header>
   <main class="qr-sheet">
     <div class="qr-intro noprint"><h1>${T('printQr')}</h1><p class="muted">${T('printTip')}</p>${urlIsLocal() ? `<p class="warnbox">${T('qrWarnLocal')}</p>` : ''}
-      <div class="row"><button type="button" class="btn btn-primary" data-act="print">${I.print}${T('print')}</button></div></div>
-    <div class="stickers">${D.machines.map((m) => `<div class="sticker">
-      <div class="st-top">${LOGO}<b>${esc(CFG.APP_NAME)}</b><span>${esc(gymName())}</span></div>
-      ${qrSvg(qrUrl(m.id))}
-      <div class="st-name">${esc(m.name)}</div><div class="st-code">${esc(m.id.toUpperCase())}</div>
-      <div class="st-lines"><span>${esc(STICKER.fr)}</span><span>${esc(STICKER.en)}</span></div></div>`).join('')}</div>
+      <div class="qpicks">${all.map((m) => `<label class="qpick"><input type="checkbox" data-act="qrPick" data-id="${esc(m.id)}"${!sel || sel.has(m.id) ? ' checked' : ''}><span class="code">${esc(m.id.toUpperCase())}</span>${esc(m.name)}</label>`).join('')}</div>
+      <div class="row"><button type="button" class="btn btn-sm" data-act="qrPickAll">${T('qrPickAll')}</button><button type="button" class="btn btn-sm" data-act="qrPickNone">${T('qrPickNone')}</button>
+        <span class="qcount muted">${n ? cnt : T('qrNone')}</span><span class="sp"></span><button type="button" class="btn btn-primary" data-act="print"${n ? '' : ' disabled'}>${I.print}${T('print')}</button></div></div>
+    <div class="qpages">${pages.map((pg) => `<div class="qpage"><div class="qgrid">${pg.map(sticker).join('')}</div><p class="qnote">Découper le long des pointillés · Cut along the dashed lines · 74 × 105 mm</p></div>`).join('')}</div>
   </main>`;
 }
 function viewBoot() {
@@ -1275,6 +1313,13 @@ const ACT = {
   addMachine: () => { ui.modal = { kind: 'addMachine' }; ui.formErr = ''; render(); focusLater('#am-name'); },
   copyLink: async (el) => { const u = el.dataset.url; try { await navigator.clipboard.writeText(u); toast(T('copied')); } catch (e) { toast(esc(u)); } },
   print: () => { try { window.print(); } catch (e) { toast(T('printFail')); } },
+  printAll: () => { ui.qrSel = null; location.hash = '#qr-sheet'; },
+  printOne: (el) => { ui.qrSel = new Set([el.dataset.id]); ui.modal = null; location.hash = '#qr-sheet'; },
+  qrPick: (el) => { const s0 = ui.qrSel ? new Set(ui.qrSel) : new Set(D.machines.map((m) => m.id)); s0.has(el.dataset.id) ? s0.delete(el.dataset.id) : s0.add(el.dataset.id); ui.qrSel = s0; render(); },
+  qrPickAll: () => { ui.qrSel = null; render(); },
+  qrPickNone: () => { ui.qrSel = new Set(); render(); },
+  askDelMachine: (el) => { ui.modal = { kind: 'delMachine', id: el.dataset.id }; render(); },
+  doDelMachine: async (el) => { const id = el.dataset.id; if (await adminDo(() => api.deleteMachine(id), t('delDone'))) { ui.modal = null; if (ui.planSel === id) ui.planSel = null; if (ui.qrSel) ui.qrSel.delete(id); render(); } },
   resetDemo: async () => {
     if (!ui.resetArm) { ui.resetArm = true; render(); setTimeout(() => { if (ui.resetArm) { ui.resetArm = false; render(); } }, 4000); return; }
     ui.resetArm = false; await Demo.reset(); afterData(); render(); toast(T('resetDone'));
