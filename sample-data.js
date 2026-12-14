@@ -19,28 +19,28 @@
                'First floor: no machine over 300 kg. High ceiling: ropes and rings are possible.') },
   ];
 
-  // [id, name, category, room, likes, dislikes, QR scans in the last 30 days]
+  // [id, name, category, room, likes, dislikes, QR scans in the last 30 days, "I had to wait" taps in the last 30 days]
   const machines = [
-    ['lp-01', T('Presse à cuisses 45°', 'Leg Press 45°'), 'strength', 'muscu', 34, 4, 132],
-    ['hs-01', T('Hack squat', 'Hack Squat'), 'strength', 'muscu', 22, 5, 64],
-    ['le-01', T('Leg extension', 'Leg Extension'), 'strength', 'muscu', 19, 2, 71],
-    ['lc-01', T('Leg curl assis', 'Seated Leg Curl'), 'strength', 'muscu', 17, 3, 58],
-    ['sr-01', T('Rack à squat 1', 'Squat Rack 1'), 'free', 'muscu', 52, 2, 214],
-    ['sr-02', T('Rack à squat 2', 'Squat Rack 2'), 'free', 'muscu', 47, 3, 188],
-    ['sm-01', T('Smith machine', 'Smith Machine'), 'strength', 'muscu', 18, 9, 77],
-    ['bp-01', T('Banc de développé couché', 'Bench Press'), 'free', 'muscu', 39, 2, 156],
-    ['lpd-01', T('Tirage vertical', 'Lat Pulldown'), 'strength', 'muscu', 28, 3, 97],
-    ['cc-01', T('Poulie vis-à-vis', 'Cable Crossover'), 'strength', 'muscu', 41, 3, 121],
-    ['pd-01', T('Pec deck', 'Pec Deck'), 'strength', 'muscu', 12, 6, 39],
-    ['tm-01', T('Tapis de course 1', 'Treadmill 1'), 'cardio', 'cardio', 26, 4, 148],
-    ['tm-02', T('Tapis de course 2', 'Treadmill 2'), 'cardio', 'cardio', 9, 21, 91],
-    ['tm-03', T('Tapis de course 3', 'Treadmill 3'), 'cardio', 'cardio', 24, 5, 139],
-    ['el-01', T('Vélo elliptique', 'Elliptical'), 'cardio', 'cardio', 5, 13, 21],
-    ['ab-01', T('Air bike', 'Air Bike'), 'cardio', 'cardio', 14, 6, 46],
-    ['ro-01', T('Rameur', 'Rowing Machine'), 'cardio', 'cardio', 21, 3, 83],
-    ['rig-01', T('Cage de traction', 'Pull-up Rig'), 'free', 'fonctionnel', 30, 1, 102],
-    ['ski-01', T('Ski erg', 'Ski Erg'), 'cardio', 'fonctionnel', 8, 4, 33],
-    ['kb-01', T('Rack à kettlebells', 'Kettlebell Rack'), 'free', 'fonctionnel', 16, 1, 54],
+    ['lp-01', T('Presse à cuisses 45°', 'Leg Press 45°'), 'strength', 'muscu', 34, 4, 132, 34],
+    ['hs-01', T('Hack squat', 'Hack Squat'), 'strength', 'muscu', 22, 5, 64, 9],
+    ['le-01', T('Leg extension', 'Leg Extension'), 'strength', 'muscu', 19, 2, 71, 6],
+    ['lc-01', T('Leg curl assis', 'Seated Leg Curl'), 'strength', 'muscu', 17, 3, 58, 5],
+    ['sr-01', T('Rack à squat 1', 'Squat Rack 1'), 'free', 'muscu', 52, 2, 214, 46],
+    ['sr-02', T('Rack à squat 2', 'Squat Rack 2'), 'free', 'muscu', 47, 3, 188, 40],
+    ['sm-01', T('Smith machine', 'Smith Machine'), 'strength', 'muscu', 18, 9, 77, 4],
+    ['bp-01', T('Banc de développé couché', 'Bench Press'), 'free', 'muscu', 39, 2, 156, 31],
+    ['lpd-01', T('Tirage vertical', 'Lat Pulldown'), 'strength', 'muscu', 28, 3, 97, 13],
+    ['cc-01', T('Poulie vis-à-vis', 'Cable Crossover'), 'strength', 'muscu', 41, 3, 121, 22],
+    ['pd-01', T('Pec deck', 'Pec Deck'), 'strength', 'muscu', 12, 6, 39, 0],
+    ['tm-01', T('Tapis de course 1', 'Treadmill 1'), 'cardio', 'cardio', 26, 4, 148, 17],
+    ['tm-02', T('Tapis de course 2', 'Treadmill 2'), 'cardio', 'cardio', 9, 21, 91, 2],
+    ['tm-03', T('Tapis de course 3', 'Treadmill 3'), 'cardio', 'cardio', 24, 5, 139, 14],
+    ['el-01', T('Vélo elliptique', 'Elliptical'), 'cardio', 'cardio', 5, 13, 21, 0],
+    ['ab-01', T('Air bike', 'Air Bike'), 'cardio', 'cardio', 14, 6, 46, 3],
+    ['ro-01', T('Rameur', 'Rowing Machine'), 'cardio', 'cardio', 21, 3, 83, 5],
+    ['rig-01', T('Cage de traction', 'Pull-up Rig'), 'free', 'fonctionnel', 30, 1, 102, 8],
+    ['ski-01', T('Ski erg', 'Ski Erg'), 'cardio', 'fonctionnel', 8, 4, 33, 1],
+    ['kb-01', T('Rack à kettlebells', 'Kettlebell Rack'), 'free', 'fonctionnel', 16, 1, 54, 2],
   ];
 
   // Issues still open: [machine, type, status, minutes ago, message, staff note]
@@ -131,6 +131,15 @@
     return out;
   }
 
+  // "I had to wait" taps: [machine, days ago (1–29), hour, minute], busiest before work, at lunch and after work.
+  const WAIT_HOURS = [0, 0, 0, 0, 0, 0, 2, 5, 4, 2, 1, 2, 5, 4, 1, 1, 2, 6, 9, 8, 5, 2, 1, 0];
+  function sampleWaits() {
+    const r = rng(11), total = WAIT_HOURS.reduce((a, b) => a + b, 0), out = [];
+    const hour = () => { let x = r() * total; for (let h = 0; h < 24; h++) { x -= WAIT_HOURS[h]; if (x < 0) return h; } return 18; };
+    for (const m of machines) for (let i = 0; i < (m[7] || 0); i++) out.push([m[0], 1 + Math.floor(r() * 29), hour(), Math.floor(r() * 60)]);
+    return out;
+  }
+
   // Floor plans of the sample rooms (metres): size, door (x on the south wall), glass wall side,
   // fixed zones [x, y, width, depth, label], and where each machine stands [x, y, rotation 0|90].
   const plans = {
@@ -145,5 +154,5 @@
     'rig-01': [1, 0.8, 0], 'ski-01': [5.5, 0.8, 0], 'kb-01': [1, 8.6, 0],
   };
 
-  root.RACKSCAN_SAMPLE = { rooms, machines, openReports, fixedReports, suggestions, sugId, rng, quickFixes, H, D, plans, positions };
+  root.RACKSCAN_SAMPLE = { rooms, machines, openReports, fixedReports, suggestions, sugId, rng, quickFixes, sampleWaits, H, D, plans, positions };
 })(typeof window !== 'undefined' ? window : globalThis);

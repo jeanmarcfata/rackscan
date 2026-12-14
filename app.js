@@ -81,6 +81,8 @@ const I18N = {
     f_todo: 'To do', f_progress: 'In progress', f_resolved: 'Fixed', f_all: 'All', searchPh: 'Search a machine or message…',
     when: 'When', machine: 'Machine', problem: 'Problem', message: 'Message', status: 'Status', cost: 'Cost', actions: 'Actions',
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
+    quickFb: 'Quick feedback', waitBtn: 'Had to wait', waitDone: 'Noted, thanks', waitToast: 'Thanks! This shows the gym which machines people wait for.', ideaBtn: 'Idea for the gym', alreadyN: 'Already reported ({n})',
+    waitTitle: 'Machines people wait for', waitHoursTitle: 'When people wait', waitNote: 'Taps on “Had to wait” on the machine page, at most one per phone per machine per hour.', waitNone: 'No waits reported yet.', waitPeak: 'Busiest: {h}', waitHourTip: '{h}: {n} waits', waits30: 'Waits 30 d',
     howTitle: 'How to use it', howDemo: 'Animation of the movement', bodyFront: 'Front', bodyBack: 'Back', musMain: 'Main muscles', musAlso: 'Also works', noMessage: 'No message', t_plan: 'Floor plan',
     planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team. “Add a machine” places a new one, real or just to test whether it fits.',
     planAdd: 'Add a machine', pa_proj: 'Just testing', pa_real: 'Bought it', paModeL: 'What kind of addition', pa_projD: 'A what-if: it only shows on this plan, so you can see whether it fits before buying.', pa_realD: 'A real machine: it gets its QR code and shows up everywhere in the app.',
@@ -155,6 +157,8 @@ const I18N = {
     f_todo: 'À traiter', f_progress: 'En cours', f_resolved: 'Réparés', f_all: 'Tous', searchPh: 'Chercher une machine ou un message…',
     when: 'Quand', machine: 'Machine', problem: 'Problème', message: 'Message', status: 'Statut', cost: 'Coût', actions: 'Actions',
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
+    quickFb: 'Avis rapide', waitBtn: 'J’ai dû attendre', waitDone: 'Noté, merci', waitToast: 'Merci ! Ça montre à la salle sur quelles machines on attend.', ideaBtn: 'Une idée pour la salle', alreadyN: 'Déjà signalé ({n})',
+    waitTitle: 'Machines où l’on attend', waitHoursTitle: 'Quand on attend', waitNote: 'Appuis sur « J’ai dû attendre » sur la page machine, au plus un par téléphone, par machine et par heure.', waitNone: 'Aucune attente signalée pour l’instant.', waitPeak: 'Pic : {h}', waitHourTip: '{h} : {n} attentes', waits30: 'Attentes 30 j',
     howTitle: 'Comment l’utiliser', howDemo: 'Animation du mouvement', bodyFront: 'Avant', bodyBack: 'Arrière', musMain: 'Muscles principaux', musAlso: 'Travaille aussi', noMessage: 'Sans message', t_plan: 'Plan',
     planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe. « Ajouter une machine » en place une nouvelle, réelle ou juste pour voir si elle rentre.',
     planAdd: 'Ajouter une machine', pa_proj: 'Simulation', pa_real: 'Achetée', paModeL: 'Type d’ajout', pa_projD: 'Un projet : il n’apparaît que sur ce plan, pour voir si la machine rentre avant de l’acheter.', pa_realD: 'Une vraie machine : elle reçoit son QR code et apparaît partout dans l’app.',
@@ -223,7 +227,7 @@ const I = {
   copy: ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
   back: ic('<path d="M19 12H5M12 19l-7-7 7-7"/>'), book: ic('<path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8M8 11h6"/>'),
   trash: ic('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>'),
-  play: ic('<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'),
+  play: ic('<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'), clock: ic('<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/>'),
   shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'),
   users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
   bolt: ic('<path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/>'), area: ic('<path d="M3 3h18v18H3zM3 10h8v11M11 10V3"/>'),
@@ -234,7 +238,7 @@ const TYPE_IC = { broken: I.power, part: I.nut, dirty: I.drop, other: I.dots };
 const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect class="bg" width="32" height="32" rx="8"/><g fill="none" stroke="#fff" stroke-width="2.2"><rect x="7" y="7" width="8" height="8" rx="1.5"/><rect x="18" y="18" width="7" height="7" rx="1.5"/></g><g fill="#fff"><rect x="18" y="7" width="7" height="3" rx="1"/><rect x="18" y="12" width="3.5" height="3" rx="1"/><rect x="7" y="18" width="3" height="7" rx="1"/><rect x="12" y="18" width="3" height="3.5" rx="1"/></g></svg>';
 
 /* ---------- data ---------- */
-const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [] };
+const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [], waits30: {}, waitHours: Array(24).fill(0) };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
   repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false, planRoom: null, planMode: 'machines', planSel: null, planResetArm: false, dragging: false, qrSel: null };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
@@ -242,7 +246,7 @@ const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
 /* Demo mode: the same tables as the database, kept in localStorage */
 function seedDemo() {
   const now = Date.now(), r = SAMPLE.rng(7), iso = (min) => new Date(now - min * 60000).toISOString();
-  const st = { v: 1, seed: uid(), lang, touched: false, rooms: [], machines: [], reports: [], suggestions: [], votes: [], ratings: [], scans: [] };
+  const st = { v: 1, seed: uid(), lang, touched: false, rooms: [], machines: [], reports: [], suggestions: [], votes: [], ratings: [], scans: [], waits: seedWaits() };
   st.rooms = SAMPLE.rooms.map((x) => ({ ...x, name: L(x.name), notes: L(x.notes) }));
   for (const [id, name, category, room_id, likes, dislikes, scans] of SAMPLE.machines) {
     st.machines.push({ id, name: L(name), category, room_id });
@@ -263,6 +267,18 @@ function seedDemo() {
   });
   return st;
 }
+// "I had to wait" sample taps, placed on real clock hours (before work, lunch, after work)
+function seedWaits() {
+  const mid = new Date(); mid.setHours(0, 0, 0, 0);
+  return SAMPLE.sampleWaits().map(([machine_id, d, h, m], i) => {
+    const t = new Date(mid); t.setDate(t.getDate() - d); t.setHours(h, m, 0, 0);
+    return { machine_id, device_id: `seed-w-${i}`, created_at: t.toISOString() };
+  });
+}
+function waitStats(rows) { // rows: [{ machine_id, hour, n }] for the last 30 days
+  D.waits30 = {}; D.waitHours = Array(24).fill(0);
+  for (const x of rows) { D.waits30[x.machine_id] = (D.waits30[x.machine_id] || 0) + x.n; D.waitHours[x.hour] += x.n; }
+}
 function derive(st) {
   D.rooms = [...st.rooms].sort((a, b) => String(a.name).localeCompare(String(b.name))); D.machines = st.machines; D.suggestions = st.suggestions;
   D.reports = [...st.reports].sort((a, b) => ms(b.created_at) - ms(a.created_at));
@@ -271,6 +287,9 @@ function derive(st) {
   for (const v of st.ratings) { const s = D.mScore[v.machine_id] || (D.mScore[v.machine_id] = { likes: 0, dislikes: 0 }); v.value > 0 ? s.likes++ : s.dislikes++; if (v.device_id === DEVICE) D.myRating[v.machine_id] = v.value; }
   const cut = Date.now() - 30 * DAY;
   for (const s of st.scans) if (ms(s.created_at) >= cut) D.scans30[s.machine_id] = (D.scans30[s.machine_id] || 0) + 1;
+  const wr = {};
+  for (const w of st.waits || []) if (ms(w.created_at) >= cut) { const h = new Date(w.created_at).getHours(), k = w.machine_id + '|' + h; (wr[k] || (wr[k] = { machine_id: w.machine_id, hour: h, n: 0 })).n++; }
+  waitStats(Object.values(wr));
   D.recentRatings = [...st.ratings].sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 15);
   D.layout = { ...(st.layout || {}) };
   D.planned = [...(st.planned || [])];
@@ -292,6 +311,7 @@ const Demo = {
     let st = null;
     try { st = JSON.parse(LS.get(this.KEY) || 'null'); } catch (e) { st = null; }
     if (!st || st.v !== 1) { st = seedDemo(); this.st = st; this.save(); } else this.st = st;
+    if (!this.st.waits) { this.st.waits = seedWaits(); this.save(); } // demo saved before the wait button existed
     derive(this.st);
   },
   save() { LS.set(this.KEY, JSON.stringify(this.st)); },
@@ -312,6 +332,11 @@ const Demo = {
     this.st.votes.push({ suggestion_id: id, device_id: DEVICE, value: 1, created_at: nowIso() });
     this.commit(); return id;
   },
+  async addWait(id) {
+    const recent = this.st.waits.some((w) => w.machine_id === id && w.device_id === DEVICE && Date.now() - ms(w.created_at) < HOUR);
+    if (recent) return; // one per phone per machine per hour, like the database rule
+    this.st.waits.push({ machine_id: id, device_id: DEVICE, created_at: nowIso() }); this.commit();
+  },
   async logScan(id) { this.st.scans.push({ machine_id: id, created_at: nowIso() }); this.save(); derive(this.st); },
   async login({ pin }) { if (String(pin).trim() !== String(CFG.DEMO_PIN)) throw new Error(t('wrongPin')); SS.set('rs-admin', '1'); this.admin = true; },
   async logout() { SS.del('rs-admin'); this.admin = false; },
@@ -323,7 +348,7 @@ const Demo = {
   async moveMachines(list) { const l = this.st.layout || (this.st.layout = {}); for (const p of list) l[p.id] = { x: p.x, y: p.y, r: p.r }; this.commit(); },
   async deleteMachine(id) {
     const st = this.st, keep = (x) => x.machine_id !== id;
-    st.machines = st.machines.filter((m) => m.id !== id); st.reports = st.reports.filter(keep); st.ratings = st.ratings.filter(keep); st.scans = st.scans.filter(keep);
+    st.machines = st.machines.filter((m) => m.id !== id); st.reports = st.reports.filter(keep); st.ratings = st.ratings.filter(keep); st.scans = st.scans.filter(keep); st.waits = (st.waits || []).filter(keep);
     if (st.layout) delete st.layout[id];
     this.commit();
   },
@@ -354,7 +379,7 @@ const Live = {
   async refresh() {
     const sb = this.sb;
     const staffOnly = (table, cols) => (this.admin ? this.sb.from(table).select(cols).then((r) => (r.error ? [] : r.data || []), () => []) : Promise.resolve([]));
-    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan] = await Promise.all([
+    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws] = await Promise.all([
       this.q(sb.from('rooms').select('*').order('name')),
       this.q(sb.from('machines').select('*').order('id')),
       this.q(sb.from('reports').select('*').order('created_at', { ascending: false }).limit(1000)),
@@ -367,11 +392,13 @@ const Live = {
       this.q(sb.from('ratings').select('machine_id,value,created_at').order('created_at', { ascending: false }).limit(15)),
       staffOnly('machine_layout', 'machine_id,x,y,rot'),
       staffOnly('planned_machines', 'id,room_id,kind,name,x,y,rot,created_at'),
+      staffOnly('wait_stats', 'machine_id,hour,n'), // empty until supabase/add_waits.sql has been run
     ]);
     lastSync = Date.now();
-    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan]);
+    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws]);
     if (sig === this.sig) return false;
     this.sig = sig;
+    waitStats(ws.map((x) => ({ machine_id: x.machine_id, hour: +x.hour || 0, n: +x.n || 0 })));
     Object.assign(D, { rooms, machines, reports, suggestions, recentRatings: recent,
       sugScore: Object.fromEntries(ss.map((x) => [x.suggestion_id, { up: +x.up || 0, down: +x.down || 0 }])),
       mScore: Object.fromEntries(msc.map((x) => [x.machine_id, { likes: +x.likes || 0, dislikes: +x.dislikes || 0 }])),
@@ -418,6 +445,10 @@ const Live = {
   setRating(id, v) { return this.setMine('ratings', 'machine_id', id, v); },
   async addSuggestion(s) { const id = uid(); await this.q(this.sb.from('suggestions').insert({ id, ...s, device_id: DEVICE })); await this.setVote(id, 1); return id; },
   async logScan(id) { await this.q(this.sb.from('scans').insert({ machine_id: id })); },
+  async addWait(id) {
+    const { error } = await this.sb.from('waits').insert({ machine_id: id, device_id: DEVICE });
+    if (error && !/already/i.test(error.message || '')) throw new Error(error.message); // "already" = this phone tapped in the last hour
+  },
   async upd(table, id, p) { const d = await this.q(this.sb.from(table).update(p).eq('id', id).select('id')); if (!d || !d.length) throw new Error(t('notAllowed')); },
   updateReport(id, p) { return this.upd('reports', id, p); },
   updateSuggestion(id, p) { return this.upd('suggestions', id, p); },
@@ -881,68 +912,72 @@ function knownIssues(id) {
   if (!open.length) return '';
   return `<div class="known"><h3>${T('knownIssues')}</h3><ul>${open.map((r) => `<li>${TYPE_IC[r.type]}<span><b>${T('type_' + r.type)}</b> · ${esc(ago(r.created_at))}</span>${repChip(r.status)}</li>`).join('')}</ul></div>`;
 }
-function reportBlock(id) {
-  if (ui.sent === id && !ui.reportOpen) {
-    return `<section class="report"><div class="thanks">${I.check}<div><h2>${T('reportThanks')}</h2><p>${T('reportThanksSub')}</p></div></div>${knownIssues(id)}<button type="button" class="btn" data-act="openReport">${I.plus}${T('reportAnother')}</button></section>`;
-  }
-  if (!ui.reportOpen) {
-    return `<section class="report">${knownIssues(id)}<button type="button" class="btn btn-primary btn-big" data-act="openReport">${I.wrench}<span>${T(openReps(id).length ? 'reportAgain' : 'reportBtn')}</span></button></section>`;
-  }
-  return `<section class="report"><form class="card" data-form="report" data-id="${esc(id)}" novalidate>
-    <h2 id="rp-h">${T('whatWrong')}</h2>
-    <div class="types" role="radiogroup" aria-labelledby="rp-h">${['broken', 'part', 'dirty', 'other'].map((k) => `<button type="button" role="radio" class="type" aria-checked="${ui.reportType === k}" data-act="pickType" data-v="${k}">${TYPE_IC[k]}<span>${T('type_' + k)}</span></button>`).join('')}</div>
-    <label class="lbl" for="rp-msg">${T('msgLabel')}</label>
-    <textarea id="rp-msg" name="message" maxlength="280" rows="3" placeholder="${T('msgPh')}"></textarea>
-    ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
-    <div class="row"><button type="button" class="btn" data-act="closeReport">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${T('sendReport')}</button></div>
-  </form></section>`;
+// Report form, in a sheet over the machine page (with what members already reported)
+function reportSheet(id) {
+  return `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rp-h">
+    <form data-form="report" data-id="${esc(id)}" novalidate>
+      <div class="sheet-head"><h2 id="rp-h">${T('whatWrong')}</h2><button type="button" class="icon-btn" data-act="closeReport" aria-label="${T('close')}">${I.x}</button></div>
+      ${knownIssues(id)}
+      <div class="types" role="radiogroup" aria-labelledby="rp-h">${['broken', 'part', 'dirty', 'other'].map((k) => `<button type="button" role="radio" class="type" aria-checked="${ui.reportType === k}" data-act="pickType" data-v="${k}">${TYPE_IC[k]}<span>${T('type_' + k)}</span></button>`).join('')}</div>
+      <label class="lbl" for="rp-msg">${T('msgLabel')}</label>
+      <textarea id="rp-msg" name="message" maxlength="280" rows="3" placeholder="${T('msgPh')}"></textarea>
+      ${ui.formErr ? `<p class="err" role="alert">${esc(ui.formErr)}</p>` : ''}
+      <div class="row"><button type="button" class="btn" data-act="closeReport">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${T('sendReport')}</button></div>
+    </form></div></div>`;
 }
+const waitedRecently = (id) => Date.now() - (+LS.get('rs-wait-' + id) || 0) < HOUR;
 function viewMachine(id) {
   const m = machineById(id);
   const head = `<header class="top">${brand('#home')}${langToggle()}</header>`;
   if (!m) return `${head}<main class="wrap"><section class="plate"><h1>${T('unknownMachine')}</h1><p class="muted">${T('unknownSub')}</p><a class="btn" href="#home">${I.back}${T('backHome')}</a></section></main>`;
   const room = roomById(m.room_id), st = machineState(id);
-  const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, n = sc.likes + sc.dislikes;
-  const svg = SKETCH ? SKETCH.svgFor(m) : '';
+  const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, waited = waitedRecently(id);
+  const svg = SKETCH ? SKETCH.svgFor(m) : '', nOpen = openReps(id).length, guide = !!howGuide(m);
   const hero = svg
     ? `<div class="mhero${heroAnim ? ' scan' : ''}${st === 'down' ? ' down' : ''}" aria-hidden="true">${svg}<i class="vf"></i>${st === 'down' ? `<div class="tape">${Array(5).fill(T('mst_down')).join(' &nbsp;·&nbsp; ')}</div>` : ''}</div>`
     : st === 'down' ? '<div class="hazard" aria-hidden="true"></div>' : '';
-  return `${head}<main class="wrap">
+  return `${head}<main class="wrap mpage">
     <section class="plate${svg ? ' has-hero' : ''}">
       ${hero}
       <div class="plate-top"><span class="code">${esc(id.toUpperCase())}</span><span>${esc(room ? room.name : '')}${room ? ' · ' : ''}${T('cat_' + m.category)}</span></div>
       <h1>${esc(m.name)}</h1>
       ${mChip(st)}
     </section>
-    ${reportBlock(id)}
-    ${howBlock(m)}
-    <section class="rate">
-      <h2>${T('rateQ')}</h2>
-      <div class="rate-btns">
-        <button type="button" class="btn rbtn like ${my === 1 ? 'on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="1" aria-pressed="${my === 1}">${I.thumbUp}<span>${T('like')}</span><b>${sc.likes}</b></button>
-        <button type="button" class="btn rbtn dis ${my === -1 ? 'on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="-1" aria-pressed="${my === -1}">${I.thumbDown}<span>${T('dislike')}</span><b>${sc.dislikes}</b></button>
+    ${ui.sent === id ? `<div class="thanks">${I.check}<div><h2>${T('reportThanks')}</h2><p>${T('reportThanksSub')}</p></div></div>` : ''}
+    <section class="quick" aria-labelledby="qk-h">
+      <h2 class="quick-h" id="qk-h">${T('quickFb')}</h2>
+      <div class="quick-btns">
+        <button type="button" class="btn qbtn like${my === 1 ? ' on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="1" aria-pressed="${my === 1}">${I.thumbUp}<span>${T('like')}</span><b>${num(sc.likes)}</b></button>
+        <button type="button" class="btn qbtn dis${my === -1 ? ' on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="-1" aria-pressed="${my === -1}">${I.thumbDown}<span>${T('dislike')}</span><b>${num(sc.dislikes)}</b></button>
+        <button type="button" class="btn qbtn wait${waited ? ' on' : ''}" data-act="wait" data-id="${esc(id)}" aria-pressed="${waited}">${waited ? I.check : I.clock}<span>${T(waited ? 'waitDone' : 'waitBtn')}</span><b aria-hidden="true">&nbsp;</b></button>
       </div>
-      ${n ? `<p class="muted small">${T('likesPct', { p: Math.round((100 * sc.likes) / n), n })}</p>` : ''}
     </section>
-    <a class="idea" href="#home" data-act="ideaFromMachine">${I.bulb}<span>${T('otherIdea')}</span></a>
+    <section class="acts3">
+      <button type="button" class="btn btn-primary btn-big act-rep" data-act="openReport">${I.wrench}<span>${T('reportBtn')}${nOpen ? `<small>${T('alreadyN', { n: nOpen })}</small>` : ''}</span></button>
+      <div class="acts2${guide ? '' : ' one'}">
+        ${guide ? `<button type="button" class="btn act-tile" data-act="openHow">${I.play}<span>${T('howTitle')}</span></button>` : ''}
+        <button type="button" class="btn act-tile" data-act="openIdea">${I.bulb}<span>${T('ideaBtn')}</span></button>
+      </div>
+    </section>
     <p class="privacy">${T('privacy')}${CFG.GYM_NAME ? '' : ' · ' + T('sample')}</p>
-  </main>`;
+  </main>
+  ${ui.reportOpen ? reportSheet(id) : ui.howOpen && guide ? howSheet(m) : ui.suggestOpen ? suggestSheet() : ''}`;
 }
-// "How to use it": muscles in the header; when opened, the animated demo (where there is one),
+// "How to use it": a full sheet with the animated demo (where there is one),
 // the front/back muscle chart, the steps and one safety tip.
-function howBlock(m) {
-  const key = SKETCH && SKETCH.keyFor(m), g = key && GUIDES && GUIDES[key];
-  if (!g) return '';
-  const L2 = (o) => o[lang] || o.en, open = ui.howOpen, anim = MOVES && MOVES.has(key);
+function howGuide(m) { const key = SKETCH && SKETCH.keyFor(m); return key && GUIDES && GUIDES[key] ? { key, g: GUIDES[key] } : null; }
+function howSheet(m) {
+  const { key, g } = howGuide(m);
+  const L2 = (o) => o[lang] || o.en, anim = MOVES && MOVES.has(key);
   const names = (ids) => (BODY ? BODY.names(ids, lang) : []);
   const chart = BODY && g.map ? `<div class="how-mus">${BODY.chart(g.map, [T('bodyFront'), T('bodyBack')])}<div class="how-leg">
       <p><span class="sw m1"></span>${T('musMain')}<b>${esc(names(g.map.p).join(', '))}</b></p>
       ${g.map.s.length ? `<p><span class="sw m2"></span>${T('musAlso')}<b>${esc(names(g.map.s).join(', '))}</b></p>` : ''}</div></div>` : '';
-  return `<section class="how${open ? ' open' : ''}">
-    <button type="button" class="how-h" data-act="toggleHow" aria-expanded="${open}"${open ? ' aria-controls="how-b"' : ''}>${anim ? I.play : I.book}<span><b>${T('howTitle')}</b><small>${esc(L2(g.muscles).join(' · '))}</small></span>${I.down}</button>
-    ${open ? `<div class="how-b" id="how-b">${anim ? `<div class="how-anim">${MOVES.svg(key, T('howDemo'))}</div>` : ''}${chart}
-      <ol>${L2(g.steps).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="how-tip">${I.shield}<span>${esc(L2(g.tip))}</span></p></div>` : ''}
-  </section>`;
+  return `<div class="modal" data-act="backdrop"><div class="sheet how-sheet" role="dialog" aria-modal="true" aria-labelledby="hw-h">
+    <div class="sheet-head"><h2 id="hw-h">${T('howTitle')} <span class="muted">· ${esc(m.name)}</span></h2><button type="button" class="icon-btn" data-act="closeHow" aria-label="${T('close')}">${I.x}</button></div>
+    <div class="how-b">${anim ? `<div class="how-anim">${MOVES.svg(key, T('howDemo'))}</div>` : ''}${chart}
+      <ol>${L2(g.steps).map((x) => `<li>${esc(x)}</li>`).join('')}</ol><p class="how-tip">${I.shield}<span>${esc(L2(g.tip))}</span></p></div>
+  </div></div>`;
 }
 function suggestSheet() {
   return `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sg-h">
@@ -1037,6 +1072,10 @@ function viewOverview() {
     <div class="card"><div class="card-h"><h2>${T('topRequests')}</h2><a href="#admin-suggestions">${T('seeAll')}</a></div>${topRequests()}</div>
     <div class="card"><div class="card-h"><h2>${T('scansTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${scanBars()}</div>
   </section>
+  <section class="grid2">
+    <div class="card"><div class="card-h"><h2>${T('waitTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${waitBars()}</div>
+    <div class="card"><div class="card-h"><h2>${T('waitHoursTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${waitHourCols()}</div>
+  </section>
   ${LIVE ? '' : `<div class="demo-note"><p>${T('demoNote')}</p><button type="button" class="btn btn-sm" data-act="resetDemo">${T(ui.resetArm ? 'resetConfirm' : 'resetDemo')}</button></div>`}`;
 }
 function repActions(r, primary) {
@@ -1125,6 +1164,30 @@ function scanBars() {
   return `<div class="bars">${rows.slice(0, 8).map(([m, n]) => barRow(m.name, n / max, num(n), `${m.name} · ${n}`)).join('')}</div>
     <p class="muted small note">${T('scansNote', { m: least[0].name, n: least[1] })}</p>`;
 }
+// "I had to wait" taps: which machines, and at what time of day
+function waitBars() {
+  const rows = D.machines.map((m) => [m, D.waits30[m.id] || 0]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return `<p class="empty">${T('waitNone')}</p>`;
+  const max = rows[0][1];
+  return `<div class="bars">${rows.slice(0, 8).map(([m, n]) => barRow(m.name, n / max, num(n), `${m.name} · ${n}`)).join('')}</div>
+    <p class="muted small note">${T('waitNote')}</p>`;
+}
+function waitHourCols() {
+  const hh = D.waitHours, total = hh.reduce((a, b) => a + b, 0);
+  if (!total) return `<p class="empty">${T('waitNone')}</p>`;
+  const from = 5, to = 23, hours = [];
+  for (let h = from; h <= to; h++) hours.push(h);
+  const max = Math.max(...hours.map((h) => hh[h])), top = niceMax(Math.max(1, max)), peak = hours.reduce((a, h) => (hh[h] > hh[a] ? h : a), from);
+  const lbl = (h) => `${String(h).padStart(2, '0')}:00`;
+  return `<div class="cc" style="--n:${hours.length}">
+    <div class="cc-y" aria-hidden="true"><span style="bottom:100%">${top}</span><span style="bottom:50%">${top / 2}</span><span style="bottom:0">0</span></div>
+    <div class="cc-plot"><span class="gl" style="top:0"></span><span class="gl" style="top:50%"></span>
+      <div class="cc-cols">${hours.map((h) => { const tip = t('waitHourTip', { h: lbl(h), n: hh[h] }); return `<button type="button" class="ccol" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><span class="ccb" style="height:${((100 * hh[h]) / top).toFixed(1)}%">${h === peak ? `<b>${hh[h]}</b>` : ''}</span></button>`; }).join('')}</div>
+    </div>
+    <div class="cc-x" aria-hidden="true">${hours.map((h) => `<span>${h % 3 === 0 ? lbl(h).slice(0, 2) + 'h' : ''}</span>`).join('')}</div>
+  </div>
+  <p class="muted small note">${T('waitPeak', { h: lbl(peak) + '–' + lbl(peak + 1) })}</p>`;
+}
 function viewReports() {
   const counts = { todo: openReps().length, progress: D.reports.filter((r) => r.status === 'progress').length, resolved: D.reports.filter((r) => r.status === 'resolved').length, all: D.reports.length };
   const q = norm(ui.repQuery.trim()), f = ui.repFilter;
@@ -1182,9 +1245,9 @@ function viewMachinesAdmin() {
   const k = stats();
   const rows = [...D.machines].sort((a, b) => String(a.room_id).localeCompare(String(b.room_id)) || a.id.localeCompare(b.id));
   return `<div class="toolbar"><div class="row" style="margin:0"><button type="button" class="btn btn-primary" data-act="printAll">${I.print}${T('printQr')}</button><button type="button" class="btn" data-act="addMachine">${I.plus}${T('addMachine')}</button></div></div>
-  <div class="card flush"><table class="tbl stack"><thead><tr><th>${T('machine')}</th><th>${T('room')}</th><th>${T('status')}</th><th class="num">${T('rating')}</th><th class="num">${T('scans30')}</th><th class="num">${T('repairs12')}</th><th class="num">${T('cost12')}</th><th><span class="sr">QR</span></th></tr></thead><tbody>${rows.map((m) => {
+  <div class="card flush"><table class="tbl stack"><thead><tr><th>${T('machine')}</th><th>${T('room')}</th><th>${T('status')}</th><th class="num">${T('rating')}</th><th class="num">${T('scans30')}</th><th class="num">${T('waits30')}</th><th class="num">${T('repairs12')}</th><th class="num">${T('cost12')}</th><th><span class="sr">QR</span></th></tr></thead><tbody>${rows.map((m) => {
     const s = D.mScore[m.id] || { likes: 0, dislikes: 0 }, n = s.likes + s.dislikes, c = k.byM[m.id], room = roomById(m.room_id), id = esc(m.id);
-    return `<tr><td><span class="code">${esc(m.id.toUpperCase())}</span> <b>${esc(m.name)}</b></td><td>${esc(room ? room.name : '—')}</td><td>${mChip(machineState(m.id))}</td><td class="num">${n ? Math.round((100 * s.likes) / n) + '%' : '—'} <span class="muted small">(${n})</span></td><td class="num">${num(D.scans30[m.id] || 0)}</td><td class="num">${c ? c.n : 0}</td><td class="num">${esc(chf(c ? c.cost : 0))}</td><td><div class="acts"><button type="button" class="btn btn-sm" data-act="showQr" data-id="${id}">${I.qr}QR</button><a class="btn btn-sm" href="#m-${id}">${T('openPage')}</a><button type="button" class="btn btn-sm btn-icon" data-act="askDelMachine" data-id="${id}" aria-label="${T('delMachine')} ${esc(m.name)}" title="${T('delMachine')}">${I.trash}</button></div></td></tr>`;
+    return `<tr><td><span class="code">${esc(m.id.toUpperCase())}</span> <b>${esc(m.name)}</b></td><td>${esc(room ? room.name : '—')}</td><td>${mChip(machineState(m.id))}</td><td class="num">${n ? Math.round((100 * s.likes) / n) + '%' : '—'} <span class="muted small">(${n})</span></td><td class="num">${num(D.scans30[m.id] || 0)}</td><td class="num">${num(D.waits30[m.id] || 0)}</td><td class="num">${c ? c.n : 0}</td><td class="num">${esc(chf(c ? c.cost : 0))}</td><td><div class="acts"><button type="button" class="btn btn-sm" data-act="showQr" data-id="${id}">${I.qr}QR</button><a class="btn btn-sm" href="#m-${id}">${T('openPage')}</a><button type="button" class="btn btn-sm btn-icon" data-act="askDelMachine" data-id="${id}" aria-label="${T('delMachine')} ${esc(m.name)}" title="${T('delMachine')}">${I.trash}</button></div></td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 const FIELD = { area: ['area_m2', 'm²', 1], freeArea: ['free_m2', 'm²', 1], floorLoad: ['floor_load', 'kg/m²', 10], power: ['power_free', '', 1], ceiling: ['ceiling_m', 'm', 0.1] };
@@ -1314,7 +1377,6 @@ function render() {
   if (ui.dragging) return; // a machine is being dragged on the floor plan: draw again when it is dropped
   const r = route();
   heroAnim = !ui.boot && r.key !== lastKey;
-  if (r.key !== lastKey) { const mm = r.view === 'machine' && machineById(r.id); ui.howOpen = !!(mm && MOVES && SKETCH && MOVES.has(SKETCH.keyFor(mm))); }
   const html = ui.boot ? viewBoot() : r.view === 'machine' ? viewMachine(r.id) : r.view === 'admin' ? viewAdmin(r.tab) : r.view === 'qr' ? viewQrSheet() : viewHome();
   if (r.key === lastKey) keepInputs(() => { app.innerHTML = html; });
   else { app.innerHTML = html; window.scrollTo(0, 0); }
@@ -1337,7 +1399,7 @@ function onRoute() {
     try { history.replaceState(null, '', '#m-' + r.id); } catch (e) { /* keep #q- */ }
   }
   if (r.key !== lastKey) {
-    Object.assign(ui, { reportOpen: false, reportType: null, sent: null, modal: null, formErr: '', suggestOpen: false, busy: false });
+    Object.assign(ui, { reportOpen: false, reportType: null, sent: null, modal: null, formErr: '', suggestOpen: false, howOpen: false, busy: false });
     if (r.view === 'home' && ui.openSuggestOnHome) { ui.suggestOpen = true; ui.openSuggestOnHome = false; }
   }
   render();
@@ -1371,6 +1433,16 @@ async function doRate(id, v) {
   try { await api.setRating(id, next); } catch (e) { toast(T('netErr'), 'err'); }
   softRefresh(true);
 }
+// "I had to wait": one tap, remembered on this phone for an hour (the database refuses repeats too)
+async function doWait(id) {
+  if (waitedRecently(id)) return;
+  LS.set('rs-wait-' + id, String(Date.now())); render();
+  toast(T('waitToast'));
+  try { await api.addWait(id); } catch (e) { LS.del('rs-wait-' + id); toast(T('netErr'), 'err'); render(); }
+  softRefresh(true);
+}
+function closeSheets() { Object.assign(ui, { suggestOpen: false, reportOpen: false, reportType: null, howOpen: false, modal: null, formErr: '' }); render(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.querySelector('.modal')) closeSheets(); });
 async function adminDo(fn, okMsg) {
   ui.busy = true;
   try { await fn(); await softRefresh(true); if (okMsg) toast(esc(okMsg)); return true; }
@@ -1386,7 +1458,7 @@ const ACT = {
   homeTab: (el) => { ui.homeTab = el.dataset.v; render(); },
   openSuggest: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
   closeSheet: () => { ui.suggestOpen = false; ui.formErr = ''; render(); },
-  backdrop: (el, e) => { if (e.target === el) { ui.suggestOpen = false; ui.modal = null; ui.formErr = ''; render(); } },
+  backdrop: (el, e) => { if (e.target === el) closeSheets(); },
   sugKind: (el) => { ui.sugKind = el.dataset.v; render(); },
   vote: (el) => doVote(el.dataset.id, +el.dataset.v),
   voteSimilar: (el) => { ui.suggestOpen = false; ui.homeTab = 'top'; doVote(el.dataset.id, 1, true); toast(T('voteCounted')); },
@@ -1403,7 +1475,10 @@ const ACT = {
   repFilter: (el) => { ui.repFilter = el.dataset.v; render(); },
   sugEdit: (el) => { const sg = D.suggestions.find((x) => x.id === el.dataset.id); ui.sugEdit = el.dataset.id; ui.sugEditStatus = sg ? sg.status : 'open'; render(); focusLater('#sa-rp-' + el.dataset.id); },
   sugCancel: () => { ui.sugEdit = null; render(); },
-  toggleHow: () => { ui.howOpen = !ui.howOpen; render(); },
+  openHow: () => { ui.howOpen = true; render(); },
+  closeHow: () => { ui.howOpen = false; render(); },
+  openIdea: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  wait: (el) => doWait(el.dataset.id),
   planRoom: (el) => { ui.planRoom = el.dataset.v; ui.planSel = null; ui.planResetArm = false; render(); },
   planMode: (el) => { ui.planMode = el.dataset.v; render(); },
   planRotate: (el) => {
