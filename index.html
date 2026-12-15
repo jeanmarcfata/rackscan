@@ -286,6 +286,20 @@ textarea{resize:vertical;min-height:84px}
 .cc-y span{position:absolute;right:0;transform:translateY(50%)}
 .cc-plot{position:relative;border-bottom:1px solid var(--axis)}
 .gl{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+.cv{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 280px auto;column-gap:8px;margin-top:16px}
+.cv-yt{grid-column:2;grid-row:1;margin-bottom:6px}
+.cv-y{grid-column:1;grid-row:2;position:relative;min-width:5.2em;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cv-y span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
+.cv-plot{grid-column:2;grid-row:2;position:relative;border-bottom:1px solid var(--axis);border-left:1px solid var(--axis)}
+.cv-x{grid-column:2;grid-row:3;text-align:right;padding-top:6px}
+.cv-med{position:absolute}.cv-med.v{top:0;bottom:0;border-left:1px dashed var(--line2)}.cv-med.h{left:0;right:0;border-top:1px dashed var(--line2)}
+.cv-q{position:absolute;z-index:2;font-size:12px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--surface) 75%,transparent);padding:0 3px;border-radius:4px}.cv-q.tl{top:6px;left:8px;font-weight:600;color:var(--ink)}.cv-q.tr{top:6px;right:8px}.cv-q.bl{bottom:6px;left:8px}.cv-q.br{bottom:6px;right:8px}
+.cv-pt{position:absolute;width:32px;height:32px;transform:translate(-50%,50%);display:grid;place-items:center;border:0;padding:0;background:none;cursor:default;z-index:1}
+.cv-pt i{width:12px;height:12px;border-radius:50%;background:var(--s1);box-shadow:0 0 0 2px var(--surface)}
+.cv-pt.hot i{width:14px;height:14px;background:var(--serious)}
+.cv-pt:hover i,.cv-pt:focus-visible i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.cv-lab{position:absolute;left:calc(50% + 12px);top:50%;transform:translateY(-50%);white-space:nowrap;font-size:13px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--surface) 80%,transparent);padding:0 3px;border-radius:4px}
+.cv-lab.left{left:auto;right:calc(50% + 12px)}
 .cc-cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n,12),minmax(0,1fr));align-items:end}
 .ccol{height:100%;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;padding:0 1px;cursor:default;border-radius:4px}
 .ccol:hover{background:var(--chip)}
@@ -551,6 +565,6 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 <script src="sketches.js?v=5"></script>
 <script src="guides.js?v=2"></script>
 <script src="moves.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

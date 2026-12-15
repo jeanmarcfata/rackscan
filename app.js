@@ -83,6 +83,9 @@ const I18N = {
     start: 'Start', markFixed: 'Mark fixed', reopen: 'Reopen', noReports: 'No reports here.',
     quickFb: 'Quick feedback', waitBtn: 'Had to wait', waitDone: 'Noted, thanks', waitToast: 'Thanks! This shows the gym which machines people wait for.', ideaBtn: 'Idea for the gym', alreadyN: 'Already reported ({n})',
     waitTitle: 'Machines people wait for', waitHoursTitle: 'When people wait', waitNote: 'Taps on “Had to wait” on the machine page, at most one per phone per machine per hour.', waitNone: 'No waits reported yet.', waitPeak: 'Busiest: {h}', waitHourTip: '{h}: {n} waits', waits30: 'Waits 30 d',
+    cvTitle: 'Repair cost vs. member value', cvX: 'Member value: likes − dislikes + 2 × waits', cvY: 'Repairs, CHF', q_replace: 'Replace candidate', q_worth: 'Worth it', q_star: 'Star', q_low: 'Low interest',
+    cvTip: '{m}: {c} in repairs · value {v} ({l} likes, {d} dislikes, {w} waits)', cvInsight: '{m} cost {c} in repairs, but members value it less than most machines in the “{cat}” group. Worth considering a replacement.', cvNone: 'No machines of this type yet.', cvAllGood: 'No machine in this group is both costly and low in member value.',
+    cvNote: 'Member value is not usage: it compares what members like and wait for with other machines of the same type. Dashed lines are the group medians.', cvCats: 'Machine type',
     howTitle: 'How to use it', howDemo: 'Animation of the movement', bodyFront: 'Front', bodyBack: 'Back', musMain: 'Main muscles', musAlso: 'Also works', noMessage: 'No message', t_plan: 'Floor plan',
     planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team. “Add a machine” places a new one, real or just to test whether it fits.',
     planAdd: 'Add a machine', pa_proj: 'Just testing', pa_real: 'Bought it', paModeL: 'What kind of addition', pa_projD: 'A what-if: it only shows on this plan, so you can see whether it fits before buying.', pa_realD: 'A real machine: it gets its QR code and shows up everywhere in the app.',
@@ -159,6 +162,9 @@ const I18N = {
     start: 'Prendre en charge', markFixed: 'Marquer réparé', reopen: 'Rouvrir', noReports: 'Aucun signalement ici.',
     quickFb: 'Avis rapide', waitBtn: 'J’ai dû attendre', waitDone: 'Noté, merci', waitToast: 'Merci ! Ça montre à la salle sur quelles machines on attend.', ideaBtn: 'Une idée pour la salle', alreadyN: 'Déjà signalé ({n})',
     waitTitle: 'Machines où l’on attend', waitHoursTitle: 'Quand on attend', waitNote: 'Appuis sur « J’ai dû attendre » sur la page machine, au plus un par téléphone, par machine et par heure.', waitNone: 'Aucune attente signalée pour l’instant.', waitPeak: 'Pic : {h}', waitHourTip: '{h} : {n} attentes', waits30: 'Attentes 30 j',
+    cvTitle: 'Coût des réparations vs avis des membres', cvX: 'Avis des membres : j’aime − pas fan + 2 × attentes', cvY: 'Réparations, CHF', q_replace: 'À remplacer ?', q_worth: 'Vaut le coût', q_star: 'Star', q_low: 'Peu d’intérêt',
+    cvTip: '{m} : {c} de réparations · avis {v} ({l} j’aime, {d} pas fan, {w} attentes)', cvInsight: '{m} a coûté {c} en réparations, mais les membres l’apprécient moins que la plupart des machines du groupe « {cat} ». Un remplacement est à envisager.', cvNone: 'Pas encore de machine de ce type.', cvAllGood: 'Aucune machine de ce groupe n’est à la fois coûteuse et peu appréciée.',
+    cvNote: 'L’avis des membres n’est pas l’utilisation : il compare ce que les membres aiment et attendent avec les autres machines du même type. Les lignes pointillées sont les médianes du groupe.', cvCats: 'Type de machine',
     howTitle: 'Comment l’utiliser', howDemo: 'Animation du mouvement', bodyFront: 'Avant', bodyBack: 'Arrière', musMain: 'Muscles principaux', musAlso: 'Travaille aussi', noMessage: 'Sans message', t_plan: 'Plan',
     planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe. « Ajouter une machine » en place une nouvelle, réelle ou juste pour voir si elle rentre.',
     planAdd: 'Ajouter une machine', pa_proj: 'Simulation', pa_real: 'Achetée', paModeL: 'Type d’ajout', pa_projD: 'Un projet : il n’apparaît que sur ce plan, pour voir si la machine rentre avant de l’acheter.', pa_realD: 'Une vraie machine : elle reçoit son QR code et apparaît partout dans l’app.',
@@ -1076,6 +1082,7 @@ function viewOverview() {
     <div class="card"><div class="card-h"><h2>${T('waitTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${waitBars()}</div>
     <div class="card"><div class="card-h"><h2>${T('waitHoursTitle')}</h2><span class="muted small">${T('last30d')}</span></div>${waitHourCols()}</div>
   </section>
+  <section class="card"><div class="card-h"><h2>${T('cvTitle')}</h2><span class="muted small">${T('last12m')}</span></div>${costValue(k)}</section>
   ${LIVE ? '' : `<div class="demo-note"><p>${T('demoNote')}</p><button type="button" class="btn btn-sm" data-act="resetDemo">${T(ui.resetArm ? 'resetConfirm' : 'resetDemo')}</button></div>`}`;
 }
 function repActions(r, primary) {
@@ -1163,6 +1170,41 @@ function scanBars() {
   const max = Math.max(1, rows[0][1]), least = rows[rows.length - 1];
   return `<div class="bars">${rows.slice(0, 8).map(([m, n]) => barRow(m.name, n / max, num(n), `${m.name} · ${n}`)).join('')}</div>
     <p class="muted small note">${T('scansNote', { m: least[0].name, n: least[1] })}</p>`;
+}
+// Repair cost (12 months) against member value, one machine type at a time.
+// Value = likes − dislikes + 2 × waits (30 days). Medians split the four corners.
+const median = (a) => { const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length ? (b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2) : 0; };
+function costValue(k) {
+  const cats = ['cardio', 'strength', 'free'].filter((c) => D.machines.some((m) => m.category === c));
+  const cat = cats.includes(ui.cvCat) ? ui.cvCat : cats[0];
+  const tabs = `<div class="tabs" role="tablist" aria-label="${T('cvCats')}">${cats.map((c) => `<button type="button" role="tab" aria-selected="${c === cat}" data-act="cvCat" data-v="${c}">${T('cat_' + c)}</button>`).join('')}</div>`;
+  const pts = D.machines.filter((m) => m.category === cat).map((m) => {
+    const sc = D.mScore[m.id] || { likes: 0, dislikes: 0 }, w = D.waits30[m.id] || 0, c = k.byM[m.id];
+    return { m, l: sc.likes, d: sc.dislikes, w, v: sc.likes - sc.dislikes + 2 * w, cost: c ? c.cost : 0 };
+  });
+  if (!pts.length) return tabs + `<p class="empty">${T('cvNone')}</p>`;
+  const mv = median(pts.map((p) => p.v)), mc = median(pts.map((p) => p.cost));
+  let x0 = Math.min(...pts.map((p) => p.v)), x1 = Math.max(...pts.map((p) => p.v));
+  const pad = Math.max(4, (x1 - x0) * 0.12); x0 -= pad; x1 += pad;
+  const top = niceMax(Math.max(100, ...pts.map((p) => p.cost)) * 1.15); // headroom so no dot sits on the top edge
+  const X = (v) => ((100 * (v - x0)) / (x1 - x0)).toFixed(2), Y = (c) => ((100 * c) / top).toFixed(2);
+  const bad = pts.filter((p) => p.cost > 0 && p.cost > mc && p.v < mv).sort((a, b) => b.cost - a.cost);
+  const dot = (p) => { const tip = t('cvTip', { m: p.m.name, c: chf(p.cost), v: p.v, l: p.l, d: p.d, w: p.w }), hot = bad.includes(p);
+    return `<button type="button" class="cv-pt${hot ? ' hot' : ''}" style="left:${X(p.v)}%;bottom:${Y(p.cost)}%" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><i></i>${hot ? `<span class="cv-lab${+X(p.v) > 70 ? ' left' : ''}">${esc(p.m.name)}</span>` : ''}</button>`; };
+  return `${tabs}
+  <div class="cv">
+    <div class="cv-y" aria-hidden="true"><span style="bottom:100%">${chf(top)}</span><span style="bottom:50%">${chf(top / 2)}</span><span style="bottom:0">0</span></div>
+    <div class="cv-plot">
+      <span class="gl" style="top:0"></span><span class="gl" style="top:50%"></span>
+      <span class="cv-med v" style="left:${X(mv)}%"></span><span class="cv-med h" style="bottom:${Y(mc)}%"></span>
+      <span class="cv-q tl">${T('q_replace')}</span><span class="cv-q tr">${T('q_worth')}</span><span class="cv-q bl">${T('q_low')}</span><span class="cv-q br">${T('q_star')}</span>
+      ${pts.map(dot).join('')}
+    </div>
+    <div class="cv-x muted small">${T('cvX')} →</div>
+    <div class="cv-yt muted small">${T('cvY')} ↑</div>
+  </div>
+  ${bad.length ? bad.slice(0, 2).map((p) => `<p class="insight">${I.alert}<span>${esc(t('cvInsight', { m: p.m.name, c: chf(p.cost), cat: T('cat_' + cat) }))}</span></p>`).join('') : `<p class="muted small note">${T('cvAllGood')}</p>`}
+  <p class="muted small note">${T('cvNote')}</p>`;
 }
 // "I had to wait" taps: which machines, and at what time of day
 function waitBars() {
@@ -1476,6 +1518,7 @@ const ACT = {
   sugEdit: (el) => { const sg = D.suggestions.find((x) => x.id === el.dataset.id); ui.sugEdit = el.dataset.id; ui.sugEditStatus = sg ? sg.status : 'open'; render(); focusLater('#sa-rp-' + el.dataset.id); },
   sugCancel: () => { ui.sugEdit = null; render(); },
   openHow: () => { ui.howOpen = true; render(); },
+  cvCat: (el) => { ui.cvCat = el.dataset.v; render(); },
   closeHow: () => { ui.howOpen = false; render(); },
   openIdea: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
   wait: (el) => doWait(el.dataset.id),
