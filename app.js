@@ -1425,6 +1425,7 @@ function render() {
   lastKey = ui.boot ? '' : r.key;
   document.documentElement.lang = lang;
   document.body.classList.toggle('lock', !!app.querySelector('.modal'));
+  syncSheetHistory();
   if (MOVES) MOVES.kick(); // animated demos on the page start (or keep) playing
   const m = r.view === 'machine' && machineById(r.id);
   document.title = `${m ? m.name : t(r.view === 'admin' ? 'pageAdmin' : r.view === 'qr' ? 'pageQr' : 'pageHome')} · ${CFG.APP_NAME}`;
@@ -1433,6 +1434,18 @@ function render() {
   const an = document.getElementById('am-name');
   if (an && an.value.trim().length >= 2) document.getElementById('am-code').placeholder = suggestCode(an.value);
 }
+// The phone's Back button closes an open sheet (report form, how-to, idea, admin dialogs)
+// instead of leaving the page: opening a sheet adds one history step on the same address.
+let sheetHref = null;
+function syncSheetHistory() {
+  const open = !!app.querySelector('.modal');
+  if (open && !sheetHref) { try { history.pushState({ rsSheet: 1 }, '', location.href); sheetHref = location.href; } catch (e) { /* old browser: Back just leaves */ } }
+  else if (!open && sheetHref) {
+    const same = sheetHref === location.href; sheetHref = null;
+    if (same) history.back(); // closed with ✕ or Cancel: drop the extra step so Back still works normally
+  }
+}
+window.addEventListener('popstate', () => { if (sheetHref && app.querySelector('.modal')) { sheetHref = null; closeSheets(); } });
 function onRoute() {
   const r = route();
   if (r.scan && !ui.boot) {
