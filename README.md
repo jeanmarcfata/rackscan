@@ -1,6 +1,6 @@
 # RackScan MVP
 
-A QR code on each gym machine opens a page where members **report a problem** (with an optional message) or **rate the machine**, and **vote on ideas** for the gym. Staff get a **live dashboard**: open issues, repair cost per machine, member ratings, room constraints and printable QR stickers. All data is fictional sample data for a "Demo Gym".
+A QR code on each gym machine opens a one-screen page: three one-tap reactions (**like**, **not for me**, **had to wait**) and three buttons (**report a problem**, **how to use it**, **idea for the gym**). Members also **vote on ideas** for the gym. Staff get a **live dashboard**: open issues, repair cost per machine, member ratings, room constraints and printable QR stickers. All data is fictional sample data for a "Demo Gym".
 
 | Page | Address |
 |---|---|
@@ -54,6 +54,7 @@ Demo mode trick: in **one browser with two tabs** (machine page in one, dashboar
 - **Anonymous members.** A random ID stored in the phone's browser limits each person to one vote (clearing the browser resets it). No names, e-mails or IP addresses are stored.
 - **Security.** The publishable key is meant to be public. The rules in the SQL file decide what anyone can do: members can only add reports, ideas, ratings and votes. Only e-mails listed in the `admins` table can change statuses, costs, machines or rooms.
 - **Live updates** use Supabase Realtime. If it's unavailable, the dashboard re-syncs every 15 s (the badge shows *Sync every 15 s*).
+- **"Had to wait" button (added Dec 2026).** If your Supabase project was set up before this, run `supabase/add_waits.sql` once in the SQL Editor. It adds the new table and keeps all your data. Until then, members still see "Noted, thanks" (the tap isn't saved), the dashboard shows a reminder instead of the waiting charts, and the cost-vs-value chart uses older data (likes since the start, waits 30 days). Each phone counts once per machine per hour, and only staff can read the totals.
 - **Free projects pause** after a week without activity. Open the Supabase dashboard and click **Restore** the morning of a demo.
 - **Re-running the SQL** resets all data to the sample data. Staff e-mails are kept.
 - **Change the name** with `APP_NAME` / `GYM_NAME` in `config.js`. Change the sample machines and texts in `sample-data.js`.

@@ -16,10 +16,12 @@ insert into public.admins (email) values (lower('staff@example.com')) on conflic
 -- ▶ STEP 2 · Nothing else to change below.
 begin;
 
+drop view if exists public.machine_value_12m;
+drop view if exists public.wait_stats;
 drop view if exists public.scan_counts;
 drop view if exists public.machine_scores;
 drop view if exists public.suggestion_scores;
-drop table if exists public.planned_machines, public.machine_layout, public.scans, public.ratings, public.votes, public.suggestions, public.reports, public.machines, public.rooms cascade;
+drop table if exists public.waits, public.planned_machines, public.machine_layout, public.scans, public.ratings, public.votes, public.suggestions, public.reports, public.machines, public.rooms cascade;
 
 -- Is the signed-in user on the staff list?
 create or replace function public.is_admin() returns boolean
@@ -169,6 +171,50 @@ grant select on public.rooms, public.machines, public.reports, public.suggestion
 grant insert, update, delete on public.rooms, public.machines, public.reports, public.suggestions, public.votes, public.ratings, public.scans to anon, authenticated;
 revoke all on public.machine_layout, public.planned_machines from anon;
 grant select, insert, update, delete on public.machine_layout, public.planned_machines to authenticated;
+
+create table if not exists public.waits (
+  id bigint generated always as identity primary key,
+  machine_id text not null references public.machines(id) on delete cascade,
+  device_id text not null check (char_length(device_id) between 4 and 64),
+  created_at timestamptz not null default now()
+);
+create index if not exists waits_machine_idx on public.waits (machine_id, device_id, created_at desc);
+
+-- Members can't backdate a tap, and the same phone can't tap the same machine twice within an hour.
+create or replace function public.waits_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(), '') in ('anon', 'authenticated') then new.created_at := now(); end if;
+  if exists (select 1 from public.waits w where w.machine_id = new.machine_id and w.device_id = new.device_id
+             and w.created_at > new.created_at - interval '1 hour' and w.created_at <= new.created_at) then
+    raise exception 'already noted in the last hour';
+  end if;
+  return new;
+end $$;
+drop trigger if exists waits_guard on public.waits;
+create trigger waits_guard before insert on public.waits for each row execute function public.waits_guard();
+
+-- Totals for the dashboard: taps per machine and per hour of the day (Swiss time), last 30 days
+create or replace view public.wait_stats with (security_invoker = on) as
+  select machine_id, extract(hour from created_at at time zone 'Europe/Zurich')::int as hour, count(*) as n
+  from public.waits where created_at > now() - interval '30 days' group by 1, 2;
+
+-- Member value per machine over 12 months (same period as repair costs): likes, dislikes, waits
+create or replace view public.machine_value_12m with (security_invoker = on) as
+  select m.id as machine_id,
+    (select count(*) from public.ratings r where r.machine_id = m.id and r.value = 1 and r.created_at > now() - interval '365 days') as likes,
+    (select count(*) from public.ratings r where r.machine_id = m.id and r.value = -1 and r.created_at > now() - interval '365 days') as dislikes,
+    (select count(*) from public.waits w where w.machine_id = m.id and w.created_at > now() - interval '365 days') as waits
+  from public.machines m;
+
+alter table public.waits enable row level security;
+drop policy if exists "waits: add" on public.waits;
+create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
+drop policy if exists "waits: staff read" on public.waits;
+create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
+grant insert on public.waits to anon, authenticated;
+grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
+revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;
 
 -- Live dashboard: send table changes to the app (Supabase Realtime)
 do $$
@@ -401,6 +447,270 @@ insert into public.scans (machine_id, created_at) select 'ro-01', now() - random
 insert into public.scans (machine_id, created_at) select 'rig-01', now() - random() * interval '30 days' from generate_series(1, 102);
 insert into public.scans (machine_id, created_at) select 'ski-01', now() - random() * interval '30 days' from generate_series(1, 33);
 insert into public.scans (machine_id, created_at) select 'kb-01', now() - random() * interval '30 days' from generate_series(1, 54);
+
+insert into public.waits (machine_id, device_id, created_at) values
+  ('lp-01', 'seed-w-0', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '1056 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-1', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '1172 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-2', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '1056 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-3', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1010 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-4', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1120 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-5', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '496 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-6', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '814 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-7', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1114 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-8', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1188 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-9', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '23 days' + interval '757 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-10', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '464 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-11', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '728 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-12', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '753 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-13', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1148 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-14', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '1163 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-15', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '470 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-16', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '1036 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-17', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '1145 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-18', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '446 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-19', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1345 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-20', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '782 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-21', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '885 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-22', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '1040 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-23', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '487 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-24', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1087 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-25', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '836 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-26', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '1104 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-27', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '1106 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-28', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '1020 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-29', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '744 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-30', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '464 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-31', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1026 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-32', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1133 minutes') at time zone 'Europe/Zurich'),
+  ('lp-01', 'seed-w-33', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '1116 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-34', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1025 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-35', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1139 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-36', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '488 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-37', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1280 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-38', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '825 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-39', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '437 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-40', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '1057 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-41', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '1098 minutes') at time zone 'Europe/Zurich'),
+  ('hs-01', 'seed-w-42', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '1042 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-43', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '6 days' + interval '1196 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-44', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '385 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-45', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '1062 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-46', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '389 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-47', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '528 minutes') at time zone 'Europe/Zurich'),
+  ('le-01', 'seed-w-48', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '479 minutes') at time zone 'Europe/Zurich'),
+  ('lc-01', 'seed-w-49', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '1130 minutes') at time zone 'Europe/Zurich'),
+  ('lc-01', 'seed-w-50', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '1263 minutes') at time zone 'Europe/Zurich'),
+  ('lc-01', 'seed-w-51', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1103 minutes') at time zone 'Europe/Zurich'),
+  ('lc-01', 'seed-w-52', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1023 minutes') at time zone 'Europe/Zurich'),
+  ('lc-01', 'seed-w-53', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '976 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-54', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1104 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-55', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1102 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-56', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '746 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-57', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '1099 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-58', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1080 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-59', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '529 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-60', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1151 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-61', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1184 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-62', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '425 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-63', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '546 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-64', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '473 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-65', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1114 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-66', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1103 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-67', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '23 days' + interval '612 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-68', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1080 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-69', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1311 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-70', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1203 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-71', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1155 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-72', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '532 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-73', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1259 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-74', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '986 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-75', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '545 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-76', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '1233 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-77', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '656 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-78', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '1156 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-79', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '922 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-80', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '787 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-81', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '1047 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-82', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '754 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-83', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '690 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-84', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '748 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-85', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '494 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-86', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '365 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-87', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '492 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-88', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1176 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-89', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '1102 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-90', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1219 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-91', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '427 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-92', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1085 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-93', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '1208 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-94', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '822 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-95', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1197 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-96', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '619 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-97', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '1082 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-98', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '505 minutes') at time zone 'Europe/Zurich'),
+  ('sr-01', 'seed-w-99', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '896 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-100', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '485 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-101', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '416 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-102', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '1097 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-103', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1125 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-104', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '1293 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-105', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '1043 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-106', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '1205 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-107', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '940 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-108', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '580 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-109', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '725 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-110', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '785 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-111', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '912 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-112', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '443 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-113', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '894 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-114', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '756 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-115', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '813 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-116', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '1117 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-117', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '1089 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-118', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '493 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-119', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '487 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-120', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '1184 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-121', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '780 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-122', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '1168 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-123', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '421 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-124', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '1020 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-125', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '1214 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-126', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '429 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-127', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '825 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-128', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '23 days' + interval '831 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-129', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '757 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-130', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1103 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-131', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '984 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-132', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1278 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-133', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '458 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-134', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1093 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-135', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '1091 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-136', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '801 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-137', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '412 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-138', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1071 minutes') at time zone 'Europe/Zurich'),
+  ('sr-02', 'seed-w-139', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '534 minutes') at time zone 'Europe/Zurich'),
+  ('sm-01', 'seed-w-140', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '1041 minutes') at time zone 'Europe/Zurich'),
+  ('sm-01', 'seed-w-141', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '421 minutes') at time zone 'Europe/Zurich'),
+  ('sm-01', 'seed-w-142', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '437 minutes') at time zone 'Europe/Zurich'),
+  ('sm-01', 'seed-w-143', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '974 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-144', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1125 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-145', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '566 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-146', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1098 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-147', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1095 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-148', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1091 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-149', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '660 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-150', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '439 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-151', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '778 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-152', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '1097 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-153', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '893 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-154', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '1150 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-155', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '1217 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-156', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '2 days' + interval '1192 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-157', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '368 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-158', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '460 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-159', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '1111 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-160', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '1257 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-161', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '439 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-162', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1068 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-163', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '436 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-164', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '1235 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-165', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '518 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-166', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '833 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-167', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1268 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-168', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '1127 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-169', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '723 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-170', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1193 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-171', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '926 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-172', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '823 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-173', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '733 minutes') at time zone 'Europe/Zurich'),
+  ('bp-01', 'seed-w-174', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '480 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-175', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '600 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-176', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '1089 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-177', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '364 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-178', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '6 days' + interval '420 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-179', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '1186 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-180', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '19 days' + interval '1126 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-181', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '443 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-182', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '744 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-183', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '531 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-184', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1243 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-185', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1059 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-186', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '822 minutes') at time zone 'Europe/Zurich'),
+  ('lpd-01', 'seed-w-187', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '818 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-188', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '574 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-189', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '544 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-190', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1038 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-191', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1285 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-192', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '521 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-193', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '667 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-194', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '1031 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-195', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '831 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-196', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '441 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-197', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '729 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-198', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '24 days' + interval '574 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-199', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '1056 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-200', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1048 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-201', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '523 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-202', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '1176 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-203', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1061 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-204', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '745 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-205', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '819 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-206', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1129 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-207', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '1 days' + interval '1186 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-208', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1031 minutes') at time zone 'Europe/Zurich'),
+  ('cc-01', 'seed-w-209', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1029 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-210', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '792 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-211', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '766 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-212', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '1147 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-213', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '394 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-214', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '1091 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-215', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '965 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-216', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1229 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-217', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '13 days' + interval '459 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-218', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1340 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-219', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1232 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-220', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '7 days' + interval '558 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-221', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '1198 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-222', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '6 days' + interval '1124 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-223', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '18 days' + interval '1291 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-224', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '723 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-225', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '1086 minutes') at time zone 'Europe/Zurich'),
+  ('tm-01', 'seed-w-226', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '498 minutes') at time zone 'Europe/Zurich'),
+  ('tm-02', 'seed-w-227', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '1103 minutes') at time zone 'Europe/Zurich'),
+  ('tm-02', 'seed-w-228', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '17 days' + interval '1121 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-229', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '12 days' + interval '468 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-230', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1076 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-231', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '25 days' + interval '1346 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-232', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '1244 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-233', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1210 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-234', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '8 days' + interval '1096 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-235', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1112 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-236', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '540 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-237', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '1118 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-238', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '548 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-239', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '29 days' + interval '1095 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-240', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '1121 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-241', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '28 days' + interval '739 minutes') at time zone 'Europe/Zurich'),
+  ('tm-03', 'seed-w-242', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '3 days' + interval '455 minutes') at time zone 'Europe/Zurich'),
+  ('ab-01', 'seed-w-243', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '1180 minutes') at time zone 'Europe/Zurich'),
+  ('ab-01', 'seed-w-244', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '788 minutes') at time zone 'Europe/Zurich'),
+  ('ab-01', 'seed-w-245', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '20 days' + interval '1364 minutes') at time zone 'Europe/Zurich'),
+  ('ro-01', 'seed-w-246', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '728 minutes') at time zone 'Europe/Zurich'),
+  ('ro-01', 'seed-w-247', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '11 days' + interval '1080 minutes') at time zone 'Europe/Zurich'),
+  ('ro-01', 'seed-w-248', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '514 minutes') at time zone 'Europe/Zurich'),
+  ('ro-01', 'seed-w-249', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '1318 minutes') at time zone 'Europe/Zurich'),
+  ('ro-01', 'seed-w-250', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '1170 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-251', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '14 days' + interval '1206 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-252', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '22 days' + interval '1130 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-253', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '9 days' + interval '484 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-254', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '21 days' + interval '1139 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-255', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '10 days' + interval '447 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-256', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '27 days' + interval '1057 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-257', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '26 days' + interval '1022 minutes') at time zone 'Europe/Zurich'),
+  ('rig-01', 'seed-w-258', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '16 days' + interval '492 minutes') at time zone 'Europe/Zurich'),
+  ('ski-01', 'seed-w-259', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '15 days' + interval '1107 minutes') at time zone 'Europe/Zurich'),
+  ('kb-01', 'seed-w-260', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '5 days' + interval '378 minutes') at time zone 'Europe/Zurich'),
+  ('kb-01', 'seed-w-261', (date_trunc('day', now() at time zone 'Europe/Zurich') - interval '4 days' + interval '1126 minutes') at time zone 'Europe/Zurich');
 
 commit;
 
