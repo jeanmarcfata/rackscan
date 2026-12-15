@@ -70,6 +70,7 @@ create table public.suggestions (
   details text check (char_length(details) <= 280),
   kind text not null default 'equipment' check (kind in ('equipment', 'improvement')),
   status text not null default 'open' check (status in ('open', 'planned', 'done', 'not_possible')),
+  published boolean not null default false, -- true = on the board: members see it and vote; false = only staff see it
   reply text check (char_length(reply) <= 280),
   device_id text,
   created_at timestamptz not null default now(),
@@ -153,12 +154,20 @@ create policy "reports: file" on public.reports for insert to anon, authenticate
   with check (status = 'open' and cost_chf is null and staff_note is null and resolved_at is null);
 create policy "reports: staff update" on public.reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "reports: staff delete" on public.reports for delete to authenticated using (public.is_admin());
-create policy "ideas: read" on public.suggestions for select using (true);
+drop policy if exists "ideas: read" on public.suggestions;
+create policy "ideas: read" on public.suggestions for select to anon, authenticated using (published);
+drop policy if exists "ideas: staff read" on public.suggestions;
+create policy "ideas: staff read" on public.suggestions for select to authenticated using (public.is_admin());
+drop policy if exists "ideas: post" on public.suggestions;
 create policy "ideas: post" on public.suggestions for insert to anon, authenticated
-  with check (status = 'open' and reply is null and answered_at is null);
+  with check (status = 'open' and reply is null and answered_at is null and not published);
+drop policy if exists "ideas: staff propose" on public.suggestions;
+create policy "ideas: staff propose" on public.suggestions for insert to authenticated with check (public.is_admin());
+drop policy if exists "votes: one per phone" on public.votes;
+create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true)
+  with check (exists (select 1 from public.suggestions s where s.id = suggestion_id and s.published));
 create policy "ideas: staff update" on public.suggestions for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "ideas: staff delete" on public.suggestions for delete to authenticated using (public.is_admin());
-create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true) with check (true);
 create policy "ratings: one per phone" on public.ratings for all to anon, authenticated using (true) with check (true);
 create policy "scans: read" on public.scans for select using (true);
 create policy "scans: add" on public.scans for insert to anon, authenticated with check (true);
@@ -212,9 +221,11 @@ drop policy if exists "waits: add" on public.waits;
 create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
 drop policy if exists "waits: staff read" on public.waits;
 create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
+revoke all on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke all on public.waits from authenticated;
 grant insert on public.waits to anon, authenticated;
 grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
-revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke execute on function public.waits_guard() from public, anon, authenticated;
 
 -- Live dashboard: send table changes to the app (Supabase Realtime)
 do $$
@@ -319,18 +330,20 @@ insert into public.reports (machine_id, type, message, status, cost_chf, staff_n
   ('tm-02', 'dirty', null, 'resolved', 0, null, 'seed', now() - interval '56016 minutes', now() - interval '55608 minutes'),
   ('tm-02', 'part', null, 'resolved', 40, null, 'seed', now() - interval '53856 minutes', now() - interval '53580 minutes');
 
-insert into public.suggestions (id, title, details, kind, status, reply, device_id, created_at, answered_at) values
-  ('5a000000-0000-4000-8000-000000000001', 'Weightlifting belts', 'For heavy squats and deadlifts.', 'equipment', 'planned', 'Ordered: 4 belts (S to XL), arriving mid-January.', 'seed', now() - interval '48960 minutes', now() - interval '19584 minutes'),
-  ('5a000000-0000-4000-8000-000000000002', 'A second squat rack', 'There is always a queue between 5 and 7 pm.', 'equipment', 'not_possible', 'No space left in the weights room (0 m² free). We are looking at a platform in the functional room.', 'seed', now() - interval '38880 minutes', now() - interval '15552 minutes'),
-  ('5a000000-0000-4000-8000-000000000003', 'Open later on Sundays', 'Closing at 6 pm is early.', 'improvement', 'open', null, 'seed', now() - interval '12960 minutes', null),
-  ('5a000000-0000-4000-8000-000000000004', 'Dumbbells up to 50 kg', 'The heaviest pair is 40 kg, too light for incline press.', 'equipment', 'open', null, 'seed', now() - interval '17280 minutes', null),
-  ('5a000000-0000-4000-8000-000000000005', 'Allow chalk', 'At least on the racks.', 'improvement', 'open', null, 'seed', now() - interval '5760 minutes', null),
-  ('5a000000-0000-4000-8000-000000000006', 'Hip thrust machine', null, 'equipment', 'open', null, 'seed', now() - interval '8640 minutes', null),
-  ('5a000000-0000-4000-8000-000000000007', 'Better ventilation in the cardio area', 'It gets to 28 °C in the evening.', 'improvement', 'done', 'Two wall fans have been installed.', 'seed', now() - interval '74880 minutes', now() - interval '29952 minutes'),
-  ('5a000000-0000-4000-8000-000000000008', 'Resistance bands', null, 'equipment', 'done', 'Available next to the pull-up rig in the functional room.', 'seed', now() - interval '59040 minutes', now() - interval '23616 minutes'),
-  ('5a000000-0000-4000-8000-000000000009', 'Replace the elliptical', 'It is often broken and nobody uses it.', 'equipment', 'open', null, 'seed', now() - interval '2880 minutes', null),
-  ('5a000000-0000-4000-8000-000000000010', 'A mirror in the functional room', null, 'improvement', 'open', null, 'seed', now() - interval '1440 minutes', null),
-  ('5a000000-0000-4000-8000-000000000011', 'More 1.25 kg plates', null, 'equipment', 'open', null, 'seed', now() - interval '180 minutes', null);
+insert into public.suggestions (id, title, details, kind, status, published, reply, device_id, created_at, answered_at) values
+  ('5a000000-0000-4000-8000-000000000001', 'Weightlifting belts', 'For heavy squats and deadlifts.', 'equipment', 'planned', true, 'Ordered: 4 belts (S to XL), arriving mid-January.', 'seed', now() - interval '48960 minutes', now() - interval '19584 minutes'),
+  ('5a000000-0000-4000-8000-000000000002', 'A second squat rack', 'There is always a queue between 5 and 7 pm.', 'equipment', 'not_possible', true, 'No space left in the weights room (0 m² free). We are looking at a platform in the functional room.', 'seed', now() - interval '38880 minutes', now() - interval '15552 minutes'),
+  ('5a000000-0000-4000-8000-000000000003', 'Open later on Sundays', 'Closing at 6 pm is early.', 'improvement', 'open', true, null, 'seed', now() - interval '12960 minutes', null),
+  ('5a000000-0000-4000-8000-000000000004', 'Dumbbells up to 50 kg', 'The heaviest pair is 40 kg, too light for incline press.', 'equipment', 'open', true, null, 'seed', now() - interval '17280 minutes', null),
+  ('5a000000-0000-4000-8000-000000000005', 'Allow chalk', 'At least on the racks.', 'improvement', 'open', true, null, 'seed', now() - interval '5760 minutes', null),
+  ('5a000000-0000-4000-8000-000000000006', 'Hip thrust machine', null, 'equipment', 'open', true, null, 'seed', now() - interval '8640 minutes', null),
+  ('5a000000-0000-4000-8000-000000000007', 'Better ventilation in the cardio area', 'It gets to 28 °C in the evening.', 'improvement', 'done', true, 'Two wall fans have been installed.', 'seed', now() - interval '74880 minutes', now() - interval '29952 minutes'),
+  ('5a000000-0000-4000-8000-000000000008', 'Resistance bands', null, 'equipment', 'done', true, 'Available next to the pull-up rig in the functional room.', 'seed', now() - interval '59040 minutes', now() - interval '23616 minutes'),
+  ('5a000000-0000-4000-8000-000000000009', 'Replace the elliptical', 'It is often broken and nobody uses it.', 'equipment', 'open', true, null, 'seed', now() - interval '2880 minutes', null),
+  ('5a000000-0000-4000-8000-000000000010', 'A mirror in the functional room', null, 'improvement', 'open', true, null, 'seed', now() - interval '1440 minutes', null),
+  ('5a000000-0000-4000-8000-000000000011', 'More 1.25 kg plates', null, 'equipment', 'open', true, null, 'seed', now() - interval '180 minutes', null),
+  ('5a000000-0000-4000-8000-000000000012', 'A punching bag', 'To finish a session with some cardio.', 'equipment', 'open', false, null, 'seed', now() - interval '432 minutes', null),
+  ('5a000000-0000-4000-8000-000000000013', 'Lower the music in the morning', 'Before 9 am it is too loud.', 'improvement', 'open', false, null, 'seed', now() - interval '1728 minutes', null);
 
 insert into public.votes (suggestion_id, device_id, value, created_at)
   select '5a000000-0000-4000-8000-000000000001'::uuid, 'seed-0-' || g, case when g <= 47 then 1 else -1 end, now() - random() * interval '48960 minutes'
@@ -365,6 +378,12 @@ insert into public.votes (suggestion_id, device_id, value, created_at)
 insert into public.votes (suggestion_id, device_id, value, created_at)
   select '5a000000-0000-4000-8000-000000000011'::uuid, 'seed-10-' || g, case when g <= 3 then 1 else -1 end, now() - random() * interval '180 minutes'
   from generate_series(1, 3) g;
+insert into public.votes (suggestion_id, device_id, value, created_at)
+  select '5a000000-0000-4000-8000-000000000012'::uuid, 'seed-11-' || g, case when g <= 0 then 1 else -1 end, now() - random() * interval '432 minutes'
+  from generate_series(1, 0) g;
+insert into public.votes (suggestion_id, device_id, value, created_at)
+  select '5a000000-0000-4000-8000-000000000013'::uuid, 'seed-12-' || g, case when g <= 0 then 1 else -1 end, now() - random() * interval '1728 minutes'
+  from generate_series(1, 0) g;
 
 insert into public.ratings (machine_id, device_id, value, created_at)
   select 'lp-01', 'seed-lp-01-' || g, case when g <= 34 then 1 else -1 end, now() - random() * interval '90 days'

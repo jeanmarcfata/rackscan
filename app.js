@@ -39,15 +39,15 @@ if (!DEVICE) { DEVICE = 'dev-' + uid(); LS.set('rs-device', DEVICE); }
 const I18N = {
   en: {
     gymDefault: 'Demo Gym', sample: 'Sample data',
-    homeTitle: 'Help us improve the gym', homeLead: 'Vote on members’ ideas or suggest your own. The gym answers every one.',
-    suggestBtn: 'Suggest an idea', scanHint: 'Problem with a machine? Scan the QR code on it.',
-    boardTitle: 'Members’ ideas', tab_top: 'Most voted', tab_new: 'Newest', tab_answered: 'Answered', noSug: 'Nothing here yet.',
+    homeTitle: 'Help us improve the gym', homeLead: 'Vote on the gym’s ideas. Got your own? Send it: only the staff see it.',
+    suggestBtn: 'Send an idea to the gym', scanHint: 'Problem with a machine? Scan the QR code on it.',
+    boardTitle: 'Ideas up for a vote', tab_top: 'Most voted', tab_new: 'Newest', tab_answered: 'Answered', noSug: 'Nothing here yet.',
     gymReply: 'The gym’s answer', upvote: 'Vote up', downvote: 'Vote down', upDown: '{u} up · {d} down', upN: '{n} up', downN: '{n} down',
     kind_equipment: 'Equipment', kind_improvement: 'Improvement',
     sst_open: 'New', sst_planned: 'Planned', sst_done: 'Done', sst_not_possible: 'Not possible',
     machinesTitle: 'All machines', mst_ok: 'Working', mst_issue: 'Issue reported', mst_down: 'Out of order',
     staffLink: 'Staff dashboard',
-    privacy: 'Anonymous: no name, no email, no IP address.',
+    privacy: 'Anonymous: no name, no email. A random ID stored on this phone keeps it to one vote per person.',
     reportBtn: 'Report a problem', reportAgain: 'Report another problem', reportAnother: 'Report something else',
     whatWrong: 'What’s wrong?', type_broken: 'Out of order', type_part: 'Missing or damaged part', type_dirty: 'Needs cleaning', type_other: 'Other',
     msgLabel: 'Any detail? (optional)', msgPh: 'e.g. the left cable is fraying', sendReport: 'Send report', cancel: 'Cancel', close: 'Close',
@@ -57,8 +57,11 @@ const I18N = {
     otherIdea: 'Got an idea for the gym?', unknownMachine: 'Machine not found', unknownSub: 'This QR code doesn’t match any machine.', backHome: 'Back to home',
     cat_strength: 'Strength machine', cat_free: 'Free weights', cat_cardio: 'Cardio',
     suggestTitle: 'Your idea', fTitle: 'What’s missing?', fTitlePh: 'e.g. Dumbbells up to 50 kg', fKind: 'Type', fDetails: 'Details (optional)',
-    send: 'Post', similarHead: 'Already suggested? Vote for it instead:', titleShort: 'Write at least 3 characters.',
-    sugThanks: 'Thanks! Your idea is posted and members can vote on it.', voteCounted: 'Vote counted.',
+    send: 'Send', similarHead: 'Already suggested? Vote for it instead:', titleShort: 'Write at least 3 characters.',
+    sugThanks: 'Thanks! Your idea went to the gym’s staff.', sugPrivate: 'Only the gym’s staff will see it. If they keep it, they put it to a vote.',
+    proposeBtn: 'Propose an idea', proposeTitle: 'Propose an idea to members', proposeNote: 'It goes on the board right away: members vote on it.',
+    proposeThanks: 'On the board: members can vote now.', onBoard: 'On the board', privateIdea: 'Private: only staff see it',
+    publishBtn: 'Put to a vote', unpublishBtn: 'Take off the board', publishedMsg: 'Put to a vote.', unpublishedMsg: 'Taken off the board.', voteCounted: 'Vote counted.',
     login: 'Staff area', loginSub: 'For the gym team only.', pin: 'PIN', demoPin: 'Demo mode: the PIN is {pin}.',
     email: 'Email', password: 'Password', signIn: 'Sign in', wrongPin: 'Wrong PIN.',
     notAdmin: 'This account is not an admin yet. In Supabase → SQL Editor, run: insert into admins (email) values (\'{email}\');',
@@ -98,7 +101,7 @@ const I18N = {
     projMoved: 'Moved to a free spot.', projNoSpot: 'No free spot big enough in this room.', projRemoved: 'Removed from the plan.', projTip: 'Planned machines', planQr: 'QR', planM_machines: 'Machines', planM_scans: 'QR scans (30 d)', planM_repairs: 'Breakdowns (12 mo)',
     planRotate: 'Rotate 90°', planReset: 'Back to the original layout', planResetDone: 'Original layout restored.', planSwapped: 'Machines swapped.', planTips: 'Placement tips', planRoom: 'Room', planEdit: 'Edit', waitingD: 'waiting {n} d', sameMachineN: '{n} open on this machine', fixedWhen: 'Fixed {w}', answerBtn: 'Answer', editAnswer: 'Edit answer',
     closeReport: 'Close this report', repairCost: 'Repair cost', staffNote: 'Internal note (optional)', save: 'Save', saved: 'Saved.',
-    sugAdminLead: 'Set a status and write a short public answer: members see it on the board. Answering is what keeps them voting.',
+    sugAdminLead: 'Members’ ideas arrive here, private. Put the good ones to a vote, or propose your own. A short public answer keeps members voting.',
     publicReply: 'Public answer', replyPh: 'Visible to all members',
     printQr: 'Print QR stickers', addMachine: 'Add a machine', room: 'Room', rating: 'Liked', scans30: 'Scans 30 d', repairs12: 'Fixes 12 mo', cost12: 'Cost 12 mo',
     openPage: 'Open page', copyLink: 'Copy link', copied: 'Link copied.',
@@ -121,15 +124,15 @@ const I18N = {
   },
   fr: {
     gymDefault: 'Salle de démo', sample: 'Données d’exemple',
-    homeTitle: 'Aidez-nous à améliorer la salle', homeLead: 'Votez pour les idées des membres ou proposez la vôtre. La salle répond à chacune.',
-    suggestBtn: 'Proposer une idée', scanHint: 'Un souci avec une machine ? Scannez le QR code collé dessus.',
-    boardTitle: 'Idées des membres', tab_top: 'Les plus votées', tab_new: 'Récentes', tab_answered: 'Avec réponse', noSug: 'Rien ici pour l’instant.',
+    homeTitle: 'Aidez-nous à améliorer la salle', homeLead: 'Votez pour les idées de la salle. Une idée à vous ? Envoyez-la : seul le personnel la voit.',
+    suggestBtn: 'Envoyer une idée à la salle', scanHint: 'Un souci avec une machine ? Scannez le QR code collé dessus.',
+    boardTitle: 'Idées soumises au vote', tab_top: 'Les plus votées', tab_new: 'Récentes', tab_answered: 'Avec réponse', noSug: 'Rien ici pour l’instant.',
     gymReply: 'Réponse de la salle', upvote: 'Voter pour', downvote: 'Voter contre', upDown: '{u} pour · {d} contre', upN: '{n} pour', downN: '{n} contre',
     kind_equipment: 'Équipement', kind_improvement: 'Amélioration',
     sst_open: 'Nouvelle', sst_planned: 'Prévue', sst_done: 'Faite', sst_not_possible: 'Pas possible',
     machinesTitle: 'Toutes les machines', mst_ok: 'En service', mst_issue: 'Problème signalé', mst_down: 'Hors service',
     staffLink: 'Espace staff',
-    privacy: 'Anonyme : ni nom, ni e-mail, ni adresse IP.',
+    privacy: 'Anonyme : ni nom ni e-mail. Un identifiant aléatoire gardé sur ce téléphone limite à un vote par personne.',
     reportBtn: 'Signaler un problème', reportAgain: 'Signaler un autre problème', reportAnother: 'Signaler autre chose',
     whatWrong: 'Quel est le problème ?', type_broken: 'Hors service', type_part: 'Pièce manquante ou abîmée', type_dirty: 'À nettoyer', type_other: 'Autre',
     msgLabel: 'Un détail ? (facultatif)', msgPh: 'ex. le câble gauche est effiloché', sendReport: 'Envoyer', cancel: 'Annuler', close: 'Fermer',
@@ -139,8 +142,11 @@ const I18N = {
     otherIdea: 'Une idée pour la salle ?', unknownMachine: 'Machine introuvable', unknownSub: 'Ce QR code ne correspond à aucune machine.', backHome: 'Retour à l’accueil',
     cat_strength: 'Machine guidée', cat_free: 'Poids libres', cat_cardio: 'Cardio',
     suggestTitle: 'Votre idée', fTitle: 'Qu’est-ce qui manque ?', fTitlePh: 'ex. Des haltères jusqu’à 50 kg', fKind: 'Type', fDetails: 'Détails (facultatif)',
-    send: 'Publier', similarHead: 'Déjà proposé ? Votez plutôt pour :', titleShort: 'Écrivez au moins 3 caractères.',
-    sugThanks: 'Merci ! Votre idée est publiée, les membres peuvent voter.', voteCounted: 'Vote enregistré.',
+    send: 'Envoyer', similarHead: 'Déjà proposé ? Votez plutôt pour :', titleShort: 'Écrivez au moins 3 caractères.',
+    sugThanks: 'Merci ! Votre idée est partie au personnel de la salle.', sugPrivate: 'Seul le personnel de la salle la verra. S’il la retient, il la soumet au vote.',
+    proposeBtn: 'Proposer une idée', proposeTitle: 'Proposer une idée aux membres', proposeNote: 'Elle part tout de suite sur le tableau : les membres votent.',
+    proposeThanks: 'Sur le tableau : les membres peuvent voter.', onBoard: 'Sur le tableau', privateIdea: 'Privée : seul le personnel la voit',
+    publishBtn: 'Soumettre au vote', unpublishBtn: 'Retirer du tableau', publishedMsg: 'Soumise au vote.', unpublishedMsg: 'Retirée du tableau.', voteCounted: 'Vote enregistré.',
     login: 'Espace staff', loginSub: 'Réservé à l’équipe de la salle.', pin: 'Code PIN', demoPin: 'Mode démo : le code est {pin}.',
     email: 'E-mail', password: 'Mot de passe', signIn: 'Se connecter', wrongPin: 'Code incorrect.',
     notAdmin: 'Ce compte n’est pas encore administrateur. Dans Supabase → SQL Editor, exécutez : insert into admins (email) values (\'{email}\');',
@@ -180,7 +186,7 @@ const I18N = {
     projMoved: 'Déplacé sur une place libre.', projNoSpot: 'Pas de place libre assez grande dans cette salle.', projRemoved: 'Retiré du plan.', projTip: 'Projets', planQr: 'QR', planM_machines: 'Machines', planM_scans: 'Scans QR (30 j)', planM_repairs: 'Pannes (12 mois)',
     planRotate: 'Pivoter 90°', planReset: 'Revenir au plan d’origine', planResetDone: 'Plan d’origine rétabli.', planSwapped: 'Machines échangées.', planTips: 'Conseils de placement', planRoom: 'Salle', planEdit: 'Modifier', waitingD: 'en attente depuis {n} j', sameMachineN: '{n} ouverts sur cette machine', fixedWhen: 'Réparé {w}', answerBtn: 'Répondre', editAnswer: 'Modifier la réponse',
     closeReport: 'Clôturer ce signalement', repairCost: 'Coût de la réparation', staffNote: 'Note interne (facultatif)', save: 'Enregistrer', saved: 'Enregistré.',
-    sugAdminLead: 'Choisissez un statut et écrivez une courte réponse publique : les membres la voient sur le tableau. Répondre, c’est ce qui les fait continuer à voter.',
+    sugAdminLead: 'Les idées des membres arrivent ici, en privé. Soumettez les bonnes au vote ou proposez les vôtres. Une courte réponse publique fait continuer les membres à voter.',
     publicReply: 'Réponse publique', replyPh: 'Visible par tous les membres',
     printQr: 'Imprimer les QR codes', addMachine: 'Ajouter une machine', room: 'Salle', rating: 'Appréciée', scans30: 'Scans 30 j', repairs12: 'Interv. 12 m', cost12: 'Coût 12 m',
     openPage: 'Ouvrir la fiche', copyLink: 'Copier le lien', copied: 'Lien copié.',
@@ -241,6 +247,7 @@ const I = {
   trash: ic('<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>'),
   play: ic('<circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l5.5-3.5z"/>'), clock: ic('<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.2"/>'),
   shield: ic('<path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z"/><path d="M12 8v5M12 16.5v.01"/>'),
+  lock: ic('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'),
   users: ic('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>'),
   bolt: ic('<path d="M13 2.5L4.5 13.5H12l-1 8 8.5-11H12z"/>'), area: ic('<path d="M3 3h18v18H3zM3 10h8v11M11 10V3"/>'),
   rotate: ic('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'), alert: ic('<path d="M12 3.5l9 16.5H3z"/><path d="M12 10v4.5M12 17.2v.01"/>'), layers: ic('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'), ext: ic('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"/>'),
@@ -272,9 +279,9 @@ function seedDemo() {
     const created = days * 1440;
     st.reports.push({ id: uid(), machine_id, type, message: L(msg), status: 'resolved', cost_chf: cost, staff_note: null, device_id: 'seed', created_at: iso(created), resolved_at: iso(Math.max(1, created - fixH * 60)) });
   }
-  SAMPLE.suggestions.forEach(([kind, title, details, up, down, status, reply, days], i) => {
+  SAMPLE.suggestions.forEach(([kind, title, details, up, down, status, reply, days, priv], i) => {
     const id = SAMPLE.sugId(i), age = days * 1440;
-    st.suggestions.push({ id, title: L(title), details: L(details), kind, status, reply: L(reply), device_id: 'seed', created_at: iso(age), answered_at: reply ? iso(age * 0.4) : null });
+    st.suggestions.push({ id, title: L(title), details: L(details), kind, status, published: !priv, reply: L(reply), device_id: 'seed', created_at: iso(age), answered_at: reply ? iso(age * 0.4) : null });
     for (let k = 0; k < up + down; k++) st.votes.push({ suggestion_id: id, device_id: `seed-${i}-${k}`, value: k < up ? 1 : -1, created_at: iso(r() * age) });
   });
   return st;
@@ -346,8 +353,8 @@ const Demo = {
   async setRating(id, v) { this.setMine(this.st.ratings, 'machine_id', id, v); },
   async addSuggestion(s) {
     const id = uid();
-    this.st.suggestions.push({ id, ...s, status: 'open', reply: null, device_id: DEVICE, created_at: nowIso(), answered_at: null });
-    this.st.votes.push({ suggestion_id: id, device_id: DEVICE, value: 1, created_at: nowIso() });
+    // A member's idea stays private (published: false) until staff put it to a vote; staff ideas go straight on the board.
+    this.st.suggestions.push({ id, ...s, published: !!s.published, status: 'open', reply: null, device_id: DEVICE, created_at: nowIso(), answered_at: null });
     this.commit(); return id;
   },
   async addWait(id) {
@@ -466,7 +473,7 @@ const Live = {
   },
   setVote(id, v) { return this.setMine('votes', 'suggestion_id', id, v); },
   setRating(id, v) { return this.setMine('ratings', 'machine_id', id, v); },
-  async addSuggestion(s) { const id = uid(); await this.q(this.sb.from('suggestions').insert({ id, ...s, device_id: DEVICE })); await this.setVote(id, 1); return id; },
+  async addSuggestion(s) { const id = uid(); await this.q(this.sb.from('suggestions').insert({ id, ...s, device_id: DEVICE })); return id; },
   async logScan(id) { await this.q(this.sb.from('scans').insert({ machine_id: id })); },
   async addWait(id) {
     const { error } = await this.sb.from('waits').insert({ machine_id: id, device_id: DEVICE });
@@ -871,6 +878,8 @@ function qrSvg(text, ecc = 'M') {
 const langToggle = () => `<div class="lang" role="group" aria-label="Language">${['fr', 'en'].map((l) => `<button type="button" class="${l === lang ? 'on' : ''}" data-act="lang" data-v="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div>`;
 const brand = (href) => `<a class="brand" href="${href}">${LOGO}<span><b>${esc(CFG.APP_NAME)}</b><small>${esc(gymName())}</small></span></a>`;
 const SUG_CLS = { open: '', planned: 'info', done: 'good', not_possible: '' };
+// On the board = members can see and vote on it. A database without the published column yet shows everything, as before.
+const onBoard = (s) => s.published !== false;
 const sugChip = (s) => `<span class="chip ${SUG_CLS[s] || ''}">${T('sst_' + s)}</span>`;
 const kindChip = (k) => `<span class="chip plain">${T('kind_' + k)}</span>`;
 const REP_CLS = { open: 'serious', progress: 'warn', resolved: 'good' };
@@ -886,7 +895,7 @@ function paintLive() { document.querySelectorAll('[data-live]').forEach((el) => 
 
 /* ---------- member pages ---------- */
 function sugList(tab) {
-  const a = [...D.suggestions];
+  const a = D.suggestions.filter(onBoard);
   if (tab === 'new') return a.sort((x, y) => ms(y.created_at) - ms(x.created_at));
   if (tab === 'answered') return a.filter((s) => s.status !== 'open').sort((x, y) => ms(y.answered_at || y.created_at) - ms(x.answered_at || x.created_at));
   return a.filter((s) => s.status === 'open' || s.status === 'planned').sort((x, y) => score(y.id) - score(x.id) || ms(y.created_at) - ms(x.created_at));
@@ -1007,9 +1016,11 @@ function howSheet(m) {
   </div></div>`;
 }
 function suggestSheet() {
+  const staff = ui.suggestStaff;
   return `<div class="modal" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sg-h">
     <form data-form="suggest" novalidate>
-      <div class="sheet-head"><h2 id="sg-h">${T('suggestTitle')}</h2><button type="button" class="icon-btn" data-act="closeSheet" aria-label="${T('close')}">${I.x}</button></div>
+      <div class="sheet-head"><h2 id="sg-h">${T(staff ? 'proposeTitle' : 'suggestTitle')}</h2><button type="button" class="icon-btn" data-act="closeSheet" aria-label="${T('close')}">${I.x}</button></div>
+      <p class="sheet-note">${staff ? I.check : I.lock}<span>${T(staff ? 'proposeNote' : 'sugPrivate')}</span></p>
       <label class="lbl" for="sg-title">${T('fTitle')}</label>
       <input id="sg-title" name="title" maxlength="80" autocomplete="off" placeholder="${T('fTitlePh')}">
       <div id="sg-similar"></div>
@@ -1025,7 +1036,7 @@ const STOP = new Set('plus pour avec dans sans sous moins tres bien autre autres
 function findSimilar(q) {
   const words = norm(q).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOP.has(w));
   if (!words.length) return [];
-  return D.suggestions.map((s) => {
+  return D.suggestions.filter(onBoard).map((s) => {
     const hay = norm(s.title + ' ' + (s.details || ''));
     return [words.filter((w) => hay.includes(w.slice(0, Math.max(4, w.length - 2)))).length, s];
   }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || score(b[1].id) - score(a[1].id)).slice(0, 3).map((x) => x[1]);
@@ -1033,7 +1044,7 @@ function findSimilar(q) {
 function updateSimilar(q) {
   const box = document.getElementById('sg-similar');
   if (!box) return;
-  const list = q.trim().length >= 3 ? findSimilar(q) : [];
+  const list = q.trim().length >= 3 && !ui.suggestStaff ? findSimilar(q) : [];
   box.innerHTML = list.length ? `<div class="similar"><p>${T('similarHead')}</p>${list.map((s) => `<button type="button" class="sim" data-act="voteSimilar" data-id="${esc(s.id)}"><span>${esc(s.title)}</span><b>${I.up}${score(s.id)}</b></button>`).join('')}</div>` : '';
 }
 
@@ -1064,7 +1075,7 @@ function adminTabs(tab) {
 function viewAdmin(tab) {
   if (!api.admin) return viewLogin();
   const body = tab === 'reports' ? viewReports() : tab === 'suggestions' ? viewSugAdmin() : tab === 'machines' ? viewMachinesAdmin() : tab === 'plan' ? viewPlan() : tab === 'rooms' ? viewRooms() : viewOverview();
-  return `${adminTop()}<main class="dash">${adminTabs(tab)}${body}</main>${modalHtml()}`;
+  return `${adminTop()}<main class="dash">${adminTabs(tab)}${body}</main>${modalHtml()}${ui.suggestOpen ? suggestSheet() : ''}`;
 }
 const tile = (lab, val, sub, cls = '') => `<div class="tile ${cls}"><span class="lab">${esc(lab)}</span><span class="val">${esc(val)}</span><span class="sub">${esc(sub)}</span></div>`;
 const barRow = (label, frac, val, tip) => `<div class="brow" tabindex="0" data-tip="${esc(tip)}"><span class="bl">${esc(label)}</span><span class="track"><span class="bar" style="width:${Math.max(0.5, frac * 100).toFixed(1)}%"></span></span><span class="bv">${esc(val)}</span></div>`;
@@ -1181,7 +1192,7 @@ function typeBars() {
   return `<div class="bars">${Object.entries(c).sort((a, b) => b[1] - a[1]).map(([k, n]) => barRow(t('type_' + k), n / max, String(n), `${t('type_' + k)} · ${n}`)).join('')}</div>`;
 }
 function topRequests() {
-  const list = D.suggestions.filter((s) => s.status === 'open' || s.status === 'planned').sort((a, b) => score(b.id) - score(a.id)).slice(0, 5);
+  const list = D.suggestions.filter((s) => onBoard(s) && (s.status === 'open' || s.status === 'planned')).sort((a, b) => score(b.id) - score(a.id)).slice(0, 5);
   if (!list.length) return `<p class="empty">—</p>`;
   return `<ol class="req">${list.map((s, i) => { const sc = D.sugScore[s.id] || { up: 0, down: 0 }; return `<li><span class="rk">${i + 1}</span><span class="rt"><b>${esc(s.title)}</b><span class="muted small">${T('upDown', { u: sc.up, d: sc.down })}</span></span>${sugChip(s.status)}</li>`; }).join('')}</ol>`;
 }
@@ -1291,14 +1302,16 @@ function ticket(r, openBy) {
   </article>`;
 }
 function viewSugAdmin() {
-  const list = [...D.suggestions].sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || score(b.id) - score(a.id));
-  return `<p class="muted lead-s">${T('sugAdminLead')}</p><div class="ia">${list.map((s) => {
+  // New private ideas first (newest on top), then open ideas on the board by votes, then answered ones.
+  const rank = (s) => (s.status !== 'open' ? 2 : onBoard(s) ? 1 : 0);
+  const list = [...D.suggestions].sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? ms(b.created_at) - ms(a.created_at) : score(b.id) - score(a.id)));
+  return `<div class="toolbar"><p class="muted lead-s">${T('sugAdminLead')}</p><button type="button" class="btn btn-primary" data-act="proposeIdea">${I.plus}${T('proposeBtn')}</button></div><div class="ia">${list.map((s) => {
     const sc = D.sugScore[s.id] || { up: 0, down: 0 }, id = esc(s.id), n = sc.up + sc.down, pct = n ? Math.round((100 * sc.up) / n) : 0;
     const editing = ui.sugEdit === s.id, st = editing ? ui.sugEditStatus || s.status : s.status;
     return `<article class="ia-item${editing ? ' editing' : ''}">
       <div class="ia-score" title="${T('upDown', { u: sc.up, d: sc.down })}"><b>${score(s.id)}</b><span class="ia-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><small>${T('upN', { n: sc.up })}<br>${T('downN', { n: sc.down })}</small></div>
       <div class="ia-main">
-        <div class="sug-meta">${kindChip(s.kind)}${sugChip(s.status)}<span class="muted">${esc(ago(s.created_at))}</span></div>
+        <div class="sug-meta">${onBoard(s) ? `<span class="chip info">${T('onBoard')}</span>` : `<span class="chip warn">${T('privateIdea')}</span>`}${kindChip(s.kind)}${sugChip(s.status)}<span class="muted">${esc(ago(s.created_at))}</span></div>
         <h3>${esc(s.title)}</h3>${s.details ? `<p>${esc(s.details)}</p>` : ''}
         ${editing ? `<form class="ia-edit" data-form="sugAdmin" data-id="${id}">
           <div class="pills" role="radiogroup" aria-label="${T('status')}">${['open', 'planned', 'done', 'not_possible'].map((k) => `<button type="button" role="radio" aria-checked="${st === k}" class="pill ${SUG_CLS[k] || ''}" data-act="sugPick" data-v="${k}">${T('sst_' + k)}</button>`).join('')}</div>
@@ -1308,7 +1321,7 @@ function viewSugAdmin() {
           <div class="row"><button type="button" class="btn" data-act="sugCancel">${T('cancel')}</button><button type="submit" class="btn btn-primary grow"${ui.busy ? ' disabled' : ''}>${I.check}${T('save')}</button></div>
         </form>` : s.reply ? `<div class="ia-reply"><b>${T('gymReply')}</b>${esc(s.reply)}</div>` : ''}
       </div>
-      ${editing ? '' : `<div class="ia-foot"><button type="button" class="btn btn-sm${s.reply ? '' : ' btn-primary'}" data-act="sugEdit" data-id="${id}">${s.reply ? T('editAnswer') : T('answerBtn')}</button></div>`}</article>`;
+      ${editing ? '' : `<div class="ia-foot">${onBoard(s) ? '' : `<button type="button" class="btn btn-sm btn-primary" data-act="sugPublish" data-id="${id}" data-v="1"${ui.busy ? ' disabled' : ''}>${T('publishBtn')}</button>`}<button type="button" class="btn btn-sm${s.reply || !onBoard(s) ? '' : ' btn-primary'}" data-act="sugEdit" data-id="${id}">${s.reply ? T('editAnswer') : T('answerBtn')}</button>${onBoard(s) ? `<button type="button" class="btn btn-sm btn-quiet" data-act="sugPublish" data-id="${id}" data-v="0"${ui.busy ? ' disabled' : ''}>${T('unpublishBtn')}</button>` : ''}</div>`}</article>`;
   }).join('')}</div>`;
 }
 function viewMachinesAdmin() {
@@ -1483,7 +1496,7 @@ function onRoute() {
   }
   if (r.key !== lastKey) {
     Object.assign(ui, { reportOpen: false, reportType: null, sent: null, modal: null, formErr: '', suggestOpen: false, howOpen: false, busy: false });
-    if (r.view === 'home' && ui.openSuggestOnHome) { ui.suggestOpen = true; ui.openSuggestOnHome = false; }
+    if (r.view === 'home' && ui.openSuggestOnHome) { ui.suggestOpen = true; ui.suggestStaff = false; ui.openSuggestOnHome = false; }
   }
   render();
   if (ui.suggestOpen) focusLater('#sg-title');
@@ -1539,7 +1552,9 @@ const ACT = {
     render();
   },
   homeTab: (el) => { ui.homeTab = el.dataset.v; render(); },
-  openSuggest: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  openSuggest: () => { ui.suggestOpen = true; ui.suggestStaff = false; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  proposeIdea: () => { ui.suggestOpen = true; ui.suggestStaff = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  sugPublish: (el) => { const on = el.dataset.v === '1'; adminDo(() => api.updateSuggestion(el.dataset.id, { published: on }), t(on ? 'publishedMsg' : 'unpublishedMsg')); },
   closeSheet: () => { ui.suggestOpen = false; ui.formErr = ''; render(); },
   backdrop: (el, e) => { if (e.target === el) closeSheets(); },
   sugKind: (el) => { ui.sugKind = el.dataset.v; render(); },
@@ -1561,7 +1576,7 @@ const ACT = {
   openHow: () => { ui.howOpen = true; render(); },
   cvCat: (el) => { ui.cvCat = el.dataset.v; render(); },
   closeHow: () => { ui.howOpen = false; render(); },
-  openIdea: () => { ui.suggestOpen = true; ui.formErr = ''; render(); focusLater('#sg-title'); },
+  openIdea: () => { ui.suggestOpen = true; ui.suggestStaff = false; ui.formErr = ''; render(); focusLater('#sg-title'); },
   wait: (el) => doWait(el.dataset.id),
   planRoom: (el) => { ui.planRoom = el.dataset.v; ui.planSel = null; ui.planResetArm = false; render(); },
   planMode: (el) => { ui.planMode = el.dataset.v; render(); },
@@ -1652,9 +1667,11 @@ const FORMS = {
     if (title.length < 3) { ui.formErr = t('titleShort'); render(); focusLater('#sg-title'); return; }
     ui.busy = true; render();
     try {
-      await api.addSuggestion({ title: title.slice(0, 80), details: details.slice(0, 280) || null, kind: ui.sugKind });
-      Object.assign(ui, { suggestOpen: false, formErr: '', homeTab: 'new' });
-      await softRefresh(true); toast(T('sugThanks'));
+      const staff = ui.suggestStaff && api.admin;
+      const id = await api.addSuggestion({ title: title.slice(0, 80), details: details.slice(0, 280) || null, kind: ui.sugKind, ...(staff ? { published: true } : {}) });
+      if (seen.sugs && id) seen.sugs.add(id); // no "new idea" alert for your own idea
+      Object.assign(ui, { suggestOpen: false, suggestStaff: false, formErr: '' });
+      await softRefresh(true); toast(T(staff ? 'proposeThanks' : 'sugThanks'));
     } catch (e) { ui.formErr = t('netErr'); }
     ui.busy = false; render();
   },

@@ -104,6 +104,9 @@
     ['equipment', T('Remplacer le vélo elliptique', 'Replace the elliptical'), T('Il est souvent en panne et personne ne l’utilise.', 'It is often broken and nobody uses it.'), 8, 6, 'open', null, 2],
     ['improvement', T('Un miroir dans la salle fonctionnelle', 'A mirror in the functional room'), null, 6, 2, 'open', null, 1],
     ['equipment', T('Plus de disques de 1,25 kg', 'More 1.25 kg plates'), null, 3, 0, 'open', null, 0.125],
+    // Members' own ideas: private until staff put them to a vote (9th value = private)
+    ['equipment', T('Un sac de frappe', 'A punching bag'), T('Pour finir une séance avec un peu de cardio.', 'To finish a session with some cardio.'), 0, 0, 'open', null, 0.3, true],
+    ['improvement', T('Baisser la musique le matin', 'Lower the music in the morning'), T('Avant 9 h, c’est trop fort.', 'Before 9 am it is too loud.'), 0, 0, 'open', null, 1.2, true],
   ];
   const sugId = (i) => '5a000000-0000-4000-8000-' + String(i + 1).padStart(12, '0');
 

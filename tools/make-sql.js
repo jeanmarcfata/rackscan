@@ -52,9 +52,26 @@ drop policy if exists "waits: add" on public.waits;
 create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
 drop policy if exists "waits: staff read" on public.waits;
 create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
+revoke all on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke all on public.waits from authenticated;
 grant insert on public.waits to anon, authenticated;
 grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
-revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;`;
+revoke execute on function public.waits_guard() from public, anon, authenticated;`;
+
+// Ideas board: staff put ideas to a vote; a member's own idea stays private (only staff see it) until they do.
+// Members can vote only on ideas that are on the board. Shared by the full setup and by supabase/add_ideas_board.sql.
+const IDEAS = `drop policy if exists "ideas: read" on public.suggestions;
+create policy "ideas: read" on public.suggestions for select to anon, authenticated using (published);
+drop policy if exists "ideas: staff read" on public.suggestions;
+create policy "ideas: staff read" on public.suggestions for select to authenticated using (public.is_admin());
+drop policy if exists "ideas: post" on public.suggestions;
+create policy "ideas: post" on public.suggestions for insert to anon, authenticated
+  with check (status = 'open' and reply is null and answered_at is null and not published);
+drop policy if exists "ideas: staff propose" on public.suggestions;
+create policy "ideas: staff propose" on public.suggestions for insert to authenticated with check (public.is_admin());
+drop policy if exists "votes: one per phone" on public.votes;
+create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true)
+  with check (exists (select 1 from public.suggestions s where s.id = suggestion_id and s.published));`;
 
 const HEADER = `-- =====================================================================
 -- RackScan · Supabase setup: tables, security rules, live updates, sample data
@@ -128,6 +145,7 @@ create table public.suggestions (
   details text check (char_length(details) <= 280),
   kind text not null default 'equipment' check (kind in ('equipment', 'improvement')),
   status text not null default 'open' check (status in ('open', 'planned', 'done', 'not_possible')),
+  published boolean not null default false, -- true = on the board: members see it and vote; false = only staff see it
   reply text check (char_length(reply) <= 280),
   device_id text,
   created_at timestamptz not null default now(),
@@ -211,12 +229,9 @@ create policy "reports: file" on public.reports for insert to anon, authenticate
   with check (status = 'open' and cost_chf is null and staff_note is null and resolved_at is null);
 create policy "reports: staff update" on public.reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "reports: staff delete" on public.reports for delete to authenticated using (public.is_admin());
-create policy "ideas: read" on public.suggestions for select using (true);
-create policy "ideas: post" on public.suggestions for insert to anon, authenticated
-  with check (status = 'open' and reply is null and answered_at is null);
+${IDEAS}
 create policy "ideas: staff update" on public.suggestions for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "ideas: staff delete" on public.suggestions for delete to authenticated using (public.is_admin());
-create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true) with check (true);
 create policy "ratings: one per phone" on public.ratings for all to anon, authenticated using (true) with check (true);
 create policy "scans: read" on public.scans for select using (true);
 create policy "scans: add" on public.scans for insert to anon, authenticated with check (true);
@@ -268,14 +283,14 @@ function build(lang) {
   out.push('insert into public.reports (machine_id, type, message, status, cost_chf, staff_note, device_id, created_at, resolved_at) values\n' + reps.join(',\n') + ';');
 
   const sugs = [], votes = [];
-  S.suggestions.forEach(([kind, title, details, up, down, status, reply, days], i) => {
+  S.suggestions.forEach(([kind, title, details, up, down, status, reply, days, priv], i) => {
     const id = S.sugId(i), age = days * 1440;
-    sugs.push(`  (${q(id)}, ${q(L(title))}, ${q(L(details))}, ${q(kind)}, ${q(status)}, ${q(L(reply))}, 'seed', ${ago(age)}, ${reply ? ago(age * 0.4) : 'null'})`);
+    sugs.push(`  (${q(id)}, ${q(L(title))}, ${q(L(details))}, ${q(kind)}, ${q(status)}, ${priv ? 'false' : 'true'}, ${q(L(reply))}, 'seed', ${ago(age)}, ${reply ? ago(age * 0.4) : 'null'})`);
     votes.push(`insert into public.votes (suggestion_id, device_id, value, created_at)
   select ${q(id)}::uuid, 'seed-${i}-' || g, case when g <= ${up} then 1 else -1 end, now() - random() * interval '${Math.max(1, Math.round(age))} minutes'
   from generate_series(1, ${up + down}) g;`);
   });
-  out.push('insert into public.suggestions (id, title, details, kind, status, reply, device_id, created_at, answered_at) values\n' + sugs.join(',\n') + ';');
+  out.push('insert into public.suggestions (id, title, details, kind, status, published, reply, device_id, created_at, answered_at) values\n' + sugs.join(',\n') + ';');
   out.push(votes.join('\n'));
 
   const rat = [], scans = [];
@@ -309,6 +324,32 @@ ${WAITS}
 commit;
 `);
 console.log('wrote supabase/add_waits.sql');
+
+fs.writeFileSync(path.join(__dirname, '..', 'supabase', 'add_ideas_board.sql'), `-- =====================================================================
+-- RackScan · ideas board on an EXISTING Supabase project:
+-- staff put ideas to a vote; a member's own idea reaches only the staff.
+--
+-- How to use: Supabase → SQL Editor → New query → paste this whole file → Run.
+-- It keeps all your data: ideas already posted stay on the board. Safe to run more than once.
+-- (New projects don't need it: setup_fr.sql / setup_en.sql already include it.)
+-- =====================================================================
+
+begin;
+
+do $$
+begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'suggestions' and column_name = 'published') then
+    alter table public.suggestions add column published boolean not null default false;
+    update public.suggestions set published = true; -- ideas already posted stay on the board
+  end if;
+end $$;
+
+${IDEAS}
+
+commit;
+`);
+console.log('wrote supabase/add_ideas_board.sql');
 
 for (const lang of ['fr', 'en']) {
   const file = path.join(__dirname, '..', 'supabase', `setup_${lang}.sql`);

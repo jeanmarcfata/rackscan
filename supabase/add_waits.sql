@@ -48,8 +48,10 @@ drop policy if exists "waits: add" on public.waits;
 create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
 drop policy if exists "waits: staff read" on public.waits;
 create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
+revoke all on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke all on public.waits from authenticated;
 grant insert on public.waits to anon, authenticated;
 grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
-revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke execute on function public.waits_guard() from public, anon, authenticated;
 
 commit;

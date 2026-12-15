@@ -70,6 +70,7 @@ create table public.suggestions (
   details text check (char_length(details) <= 280),
   kind text not null default 'equipment' check (kind in ('equipment', 'improvement')),
   status text not null default 'open' check (status in ('open', 'planned', 'done', 'not_possible')),
+  published boolean not null default false, -- true = on the board: members see it and vote; false = only staff see it
   reply text check (char_length(reply) <= 280),
   device_id text,
   created_at timestamptz not null default now(),
@@ -153,12 +154,20 @@ create policy "reports: file" on public.reports for insert to anon, authenticate
   with check (status = 'open' and cost_chf is null and staff_note is null and resolved_at is null);
 create policy "reports: staff update" on public.reports for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "reports: staff delete" on public.reports for delete to authenticated using (public.is_admin());
-create policy "ideas: read" on public.suggestions for select using (true);
+drop policy if exists "ideas: read" on public.suggestions;
+create policy "ideas: read" on public.suggestions for select to anon, authenticated using (published);
+drop policy if exists "ideas: staff read" on public.suggestions;
+create policy "ideas: staff read" on public.suggestions for select to authenticated using (public.is_admin());
+drop policy if exists "ideas: post" on public.suggestions;
 create policy "ideas: post" on public.suggestions for insert to anon, authenticated
-  with check (status = 'open' and reply is null and answered_at is null);
+  with check (status = 'open' and reply is null and answered_at is null and not published);
+drop policy if exists "ideas: staff propose" on public.suggestions;
+create policy "ideas: staff propose" on public.suggestions for insert to authenticated with check (public.is_admin());
+drop policy if exists "votes: one per phone" on public.votes;
+create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true)
+  with check (exists (select 1 from public.suggestions s where s.id = suggestion_id and s.published));
 create policy "ideas: staff update" on public.suggestions for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "ideas: staff delete" on public.suggestions for delete to authenticated using (public.is_admin());
-create policy "votes: one per phone" on public.votes for all to anon, authenticated using (true) with check (true);
 create policy "ratings: one per phone" on public.ratings for all to anon, authenticated using (true) with check (true);
 create policy "scans: read" on public.scans for select using (true);
 create policy "scans: add" on public.scans for insert to anon, authenticated with check (true);
@@ -212,9 +221,11 @@ drop policy if exists "waits: add" on public.waits;
 create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
 drop policy if exists "waits: staff read" on public.waits;
 create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
+revoke all on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke all on public.waits from authenticated;
 grant insert on public.waits to anon, authenticated;
 grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
-revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;
+revoke execute on function public.waits_guard() from public, anon, authenticated;
 
 -- Live dashboard: send table changes to the app (Supabase Realtime)
 do $$
@@ -319,18 +330,20 @@ insert into public.reports (machine_id, type, message, status, cost_chf, staff_n
   ('tm-02', 'dirty', null, 'resolved', 0, null, 'seed', now() - interval '56016 minutes', now() - interval '55608 minutes'),
   ('tm-02', 'part', null, 'resolved', 40, null, 'seed', now() - interval '53856 minutes', now() - interval '53580 minutes');
 
-insert into public.suggestions (id, title, details, kind, status, reply, device_id, created_at, answered_at) values
-  ('5a000000-0000-4000-8000-000000000001', 'Ceintures de force', 'Pour les gros squats et soulevés de terre.', 'equipment', 'planned', 'Commandées : 4 ceintures (S à XL), livraison mi-janvier.', 'seed', now() - interval '48960 minutes', now() - interval '19584 minutes'),
-  ('5a000000-0000-4000-8000-000000000002', 'Un deuxième rack à squat', 'Il y a toujours la queue entre 17 h et 19 h.', 'equipment', 'not_possible', 'Pas de place dans la salle muscu (0 m² libre). On étudie une plateforme dans la salle fonctionnelle.', 'seed', now() - interval '38880 minutes', now() - interval '15552 minutes'),
-  ('5a000000-0000-4000-8000-000000000003', 'Ouvrir plus tard le dimanche', 'Fermer à 18 h, c’est tôt.', 'improvement', 'open', null, 'seed', now() - interval '12960 minutes', null),
-  ('5a000000-0000-4000-8000-000000000004', 'Haltères jusqu’à 50 kg', 'Le maximum est 40 kg, trop léger pour le développé incliné.', 'equipment', 'open', null, 'seed', now() - interval '17280 minutes', null),
-  ('5a000000-0000-4000-8000-000000000005', 'Autoriser la magnésie', 'Au moins sur les racks.', 'improvement', 'open', null, 'seed', now() - interval '5760 minutes', null),
-  ('5a000000-0000-4000-8000-000000000006', 'Machine à hip thrust', null, 'equipment', 'open', null, 'seed', now() - interval '8640 minutes', null),
-  ('5a000000-0000-4000-8000-000000000007', 'Ventilation dans l’espace cardio', 'Il fait 28 °C le soir.', 'improvement', 'done', 'Deux ventilateurs muraux ont été installés.', 'seed', now() - interval '74880 minutes', now() - interval '29952 minutes'),
-  ('5a000000-0000-4000-8000-000000000008', 'Bandes élastiques', null, 'equipment', 'done', 'Disponibles à côté de la cage de traction, salle fonctionnelle.', 'seed', now() - interval '59040 minutes', now() - interval '23616 minutes'),
-  ('5a000000-0000-4000-8000-000000000009', 'Remplacer le vélo elliptique', 'Il est souvent en panne et personne ne l’utilise.', 'equipment', 'open', null, 'seed', now() - interval '2880 minutes', null),
-  ('5a000000-0000-4000-8000-000000000010', 'Un miroir dans la salle fonctionnelle', null, 'improvement', 'open', null, 'seed', now() - interval '1440 minutes', null),
-  ('5a000000-0000-4000-8000-000000000011', 'Plus de disques de 1,25 kg', null, 'equipment', 'open', null, 'seed', now() - interval '180 minutes', null);
+insert into public.suggestions (id, title, details, kind, status, published, reply, device_id, created_at, answered_at) values
+  ('5a000000-0000-4000-8000-000000000001', 'Ceintures de force', 'Pour les gros squats et soulevés de terre.', 'equipment', 'planned', true, 'Commandées : 4 ceintures (S à XL), livraison mi-janvier.', 'seed', now() - interval '48960 minutes', now() - interval '19584 minutes'),
+  ('5a000000-0000-4000-8000-000000000002', 'Un deuxième rack à squat', 'Il y a toujours la queue entre 17 h et 19 h.', 'equipment', 'not_possible', true, 'Pas de place dans la salle muscu (0 m² libre). On étudie une plateforme dans la salle fonctionnelle.', 'seed', now() - interval '38880 minutes', now() - interval '15552 minutes'),
+  ('5a000000-0000-4000-8000-000000000003', 'Ouvrir plus tard le dimanche', 'Fermer à 18 h, c’est tôt.', 'improvement', 'open', true, null, 'seed', now() - interval '12960 minutes', null),
+  ('5a000000-0000-4000-8000-000000000004', 'Haltères jusqu’à 50 kg', 'Le maximum est 40 kg, trop léger pour le développé incliné.', 'equipment', 'open', true, null, 'seed', now() - interval '17280 minutes', null),
+  ('5a000000-0000-4000-8000-000000000005', 'Autoriser la magnésie', 'Au moins sur les racks.', 'improvement', 'open', true, null, 'seed', now() - interval '5760 minutes', null),
+  ('5a000000-0000-4000-8000-000000000006', 'Machine à hip thrust', null, 'equipment', 'open', true, null, 'seed', now() - interval '8640 minutes', null),
+  ('5a000000-0000-4000-8000-000000000007', 'Ventilation dans l’espace cardio', 'Il fait 28 °C le soir.', 'improvement', 'done', true, 'Deux ventilateurs muraux ont été installés.', 'seed', now() - interval '74880 minutes', now() - interval '29952 minutes'),
+  ('5a000000-0000-4000-8000-000000000008', 'Bandes élastiques', null, 'equipment', 'done', true, 'Disponibles à côté de la cage de traction, salle fonctionnelle.', 'seed', now() - interval '59040 minutes', now() - interval '23616 minutes'),
+  ('5a000000-0000-4000-8000-000000000009', 'Remplacer le vélo elliptique', 'Il est souvent en panne et personne ne l’utilise.', 'equipment', 'open', true, null, 'seed', now() - interval '2880 minutes', null),
+  ('5a000000-0000-4000-8000-000000000010', 'Un miroir dans la salle fonctionnelle', null, 'improvement', 'open', true, null, 'seed', now() - interval '1440 minutes', null),
+  ('5a000000-0000-4000-8000-000000000011', 'Plus de disques de 1,25 kg', null, 'equipment', 'open', true, null, 'seed', now() - interval '180 minutes', null),
+  ('5a000000-0000-4000-8000-000000000012', 'Un sac de frappe', 'Pour finir une séance avec un peu de cardio.', 'equipment', 'open', false, null, 'seed', now() - interval '432 minutes', null),
+  ('5a000000-0000-4000-8000-000000000013', 'Baisser la musique le matin', 'Avant 9 h, c’est trop fort.', 'improvement', 'open', false, null, 'seed', now() - interval '1728 minutes', null);
 
 insert into public.votes (suggestion_id, device_id, value, created_at)
   select '5a000000-0000-4000-8000-000000000001'::uuid, 'seed-0-' || g, case when g <= 47 then 1 else -1 end, now() - random() * interval '48960 minutes'
@@ -365,6 +378,12 @@ insert into public.votes (suggestion_id, device_id, value, created_at)
 insert into public.votes (suggestion_id, device_id, value, created_at)
   select '5a000000-0000-4000-8000-000000000011'::uuid, 'seed-10-' || g, case when g <= 3 then 1 else -1 end, now() - random() * interval '180 minutes'
   from generate_series(1, 3) g;
+insert into public.votes (suggestion_id, device_id, value, created_at)
+  select '5a000000-0000-4000-8000-000000000012'::uuid, 'seed-11-' || g, case when g <= 0 then 1 else -1 end, now() - random() * interval '432 minutes'
+  from generate_series(1, 0) g;
+insert into public.votes (suggestion_id, device_id, value, created_at)
+  select '5a000000-0000-4000-8000-000000000013'::uuid, 'seed-12-' || g, case when g <= 0 then 1 else -1 end, now() - random() * interval '1728 minutes'
+  from generate_series(1, 0) g;
 
 insert into public.ratings (machine_id, device_id, value, created_at)
   select 'lp-01', 'seed-lp-01-' || g, case when g <= 34 then 1 else -1 end, now() - random() * interval '90 days'

@@ -1,10 +1,10 @@
 # RackScan MVP
 
-A QR code on each gym machine opens a one-screen page: three one-tap reactions (**like**, **not for me**, **had to wait**) and three buttons (**report a problem**, **how to use it**, **idea for the gym**). Members also **vote on ideas** for the gym. Staff get a **live dashboard**: open issues, repair cost per machine, member ratings, room constraints and printable QR stickers. All data is fictional sample data for a "Demo Gym".
+A QR code on each gym machine opens a one-screen page: three one-tap reactions (**like**, **not for me**, **had to wait**) and three buttons (**report a problem**, **how to use it**, **idea for the gym**). Members also **vote on the gym's ideas**: staff put ideas to a vote, and a member's own idea goes privately to the staff. Staff get a **live dashboard**: open issues, repair cost per machine, member ratings, room constraints and printable QR stickers. All data is fictional sample data for a "Demo Gym".
 
 | Page | Address |
 |---|---|
-| Members' ideas board + machine list | `/` |
+| Ideas board (ideas up for a vote) + machine list | `/` |
 | A machine page (what a QR code opens) | `/#m-lp-01` (QR codes use `#q-lp-01`, which also counts the scan) |
 | Staff dashboard | `/#admin` (demo PIN **1234**) |
 | Printable QR stickers | `/#qr-sheet` |
@@ -45,16 +45,17 @@ Dashboard → **Machines & QR → Print QR stickers** (or open `#qr-sheet`) → 
 1. Laptop: open `#admin` and log in. Phone: scan the code from **Machines & QR → QR**.
 2. Phone: **Report a problem** → *Missing or damaged part* → "the safety pin is missing" → Send.
 3. Laptop: a notification pops up, and the report appears under *Activity* and *Needs attention*. Click **Mark fixed**, enter CHF 40, and the repair-cost chart updates.
-4. Phone: open the ideas board and upvote an idea. Laptop: **Ideas** → set *Planned* + write an answer. The member now sees the gym's answer on the board.
+4. Phone: **Send an idea to the gym**. It doesn't appear on the board. Laptop: **Ideas** → it's at the top, marked *Private* → **Put to a vote**. Phone: it's now on the board; upvote it. Laptop: set *Planned* + write an answer. The member now sees the gym's answer on the board.
 
 Demo mode trick: in **one browser with two tabs** (machine page in one, dashboard in the other), live updates work without Supabase.
 
 ## Good to know
 
-- **Anonymous members.** A random ID stored in the phone's browser limits each person to one vote (clearing the browser resets it). No names, e-mails or IP addresses are stored.
-- **Security.** The publishable key is meant to be public. The rules in the SQL file decide what anyone can do: members can only add reports, ideas, ratings and votes. Only e-mails listed in the `admins` table can change statuses, costs, machines or rooms.
+- **Anonymous members.** A random ID stored in the phone's browser limits each person to one vote (clearing the browser resets it). RackScan's tables store no names, e-mails or IP addresses.
+- **Security.** The publishable key is meant to be public. The rules in the SQL file decide what anyone can do: members can only add reports, ideas, ratings, waits and votes; they see only the ideas staff put on the board, and vote only on those. Only e-mails listed in the `admins` table can change statuses, costs, machines or rooms.
 - **Live updates** use Supabase Realtime. If it's unavailable, the dashboard re-syncs every 15 s (the badge shows *Sync every 15 s*).
 - **"Had to wait" button (added Dec 2026).** If your Supabase project was set up before this, run `supabase/add_waits.sql` once in the SQL Editor. It adds the new table and keeps all your data. Until then, members still see "Noted, thanks" (the tap isn't saved), the dashboard shows a reminder instead of the waiting charts, and the cost-vs-value chart uses older data (likes since the start, waits 30 days). Each phone counts once per machine per hour, and only staff can read the totals.
+- **Ideas board (added Dec 2026).** Staff propose ideas or put a member's idea to a vote; members see and vote only on those. A member's own idea reaches only the staff. If your Supabase project was set up before this, run `supabase/add_ideas_board.sql` once in the SQL Editor: it keeps all your data, and ideas already posted stay on the board.
 - **Free projects pause** after a week without activity. Open the Supabase dashboard and click **Restore** the morning of a demo.
 - **Re-running the SQL** resets all data to the sample data. Staff e-mails are kept.
 - **Change the name** with `APP_NAME` / `GYM_NAME` in `config.js`. Change the sample machines and texts in `sample-data.js`.
