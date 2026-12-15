@@ -211,6 +211,19 @@ textarea{resize:vertical;min-height:84px}
 .qbtn.dis.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .qbtn.wait .i{color:var(--serious)}
 .qbtn.wait.on{background:var(--good-bg);border-color:var(--good);cursor:default}.qbtn.wait.on .i{color:var(--good)}
+.qbtn.wait.off{opacity:1;background:var(--chip);border-color:var(--line);color:var(--muted);cursor:not-allowed}.qbtn.wait.off .i{color:var(--muted)}
+/* Short phones (iPhone SE, small Android): keep all six buttons on the first screen */
+@media (max-height:740px){
+  .mpage .plate{padding:16px 16px 14px;margin-top:10px}
+  .mpage .mhero{margin:-16px -16px 10px;padding:8px 12px 0}
+  .mpage .mhero .sk{height:132px;width:100%;max-width:none}
+  .mpage .plate h1{font-size:28px;margin:0 0 8px}
+  .mpage .plate-top{margin-bottom:4px;font-size:13px}
+  .quick{margin-top:10px}.quick-h{margin-bottom:6px}
+  .qbtn{min-height:64px;padding:6px 4px;gap:2px}
+  .acts3{margin-top:10px;gap:8px}.acts2{gap:8px}
+  .act-rep,.act-tile{min-height:54px}
+}
 .acts3{margin-top:16px;display:grid;gap:10px}
 .act-rep{min-height:64px}
 .act-rep>span{display:grid;text-align:left;line-height:1.2}
@@ -565,6 +578,6 @@ svg.plan{display:block;width:100%;height:auto;touch-action:none;user-select:none
 <script src="sketches.js?v=5"></script>
 <script src="guides.js?v=2"></script>
 <script src="moves.js?v=1"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

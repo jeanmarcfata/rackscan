@@ -85,7 +85,10 @@ const I18N = {
     waitTitle: 'Machines people wait for', waitHoursTitle: 'When people wait', waitNote: 'Taps on “Had to wait” on the machine page, at most one per phone per machine per hour.', waitNone: 'No waits reported yet.', waitPeak: 'Busiest: {h}', waitHourTip: '{h}: {n} waits', waits30: 'Waits 30 d',
     cvTitle: 'Repair cost vs. member value', cvX: 'Member value: likes − dislikes + 2 × waits', cvY: 'Repairs, CHF', q_replace: 'Replace candidate', q_worth: 'Worth it', q_star: 'Star', q_low: 'Low interest',
     cvTip: '{m}: {c} in repairs · value {v} ({l} likes, {d} dislikes, {w} waits)', cvInsight: '{m} cost {c} in repairs, but members value it less than most machines in the “{cat}” group. Worth considering a replacement.', cvNone: 'No machines of this type yet.', cvAllGood: 'No machine in this group is both costly and low in member value.',
-    cvNote: 'Member value is not usage: it compares what members like and wait for with other machines of the same type. Dashed lines are the group medians.', cvCats: 'Machine type',
+    cvNote: 'Member value is not usage: it compares what members liked and waited for over the last 12 months with other machines of the same type. Dashed lines are the group medians.', cvCats: 'Machine type',
+    cvFew: 'Too few machines of this type to compare them fairly ({n} needed). The dots show each machine; hover for details.',
+    cvNoteOld: 'Member value is not usage. Until supabase/add_waits.sql is run, likes count since the start and waits only the last 30 days.',
+    waitsOff: 'Waiting data is off: run supabase/add_waits.sql once in the Supabase SQL Editor.', waitBroken: 'Out of order',
     howTitle: 'How to use it', howDemo: 'Animation of the movement', bodyFront: 'Front', bodyBack: 'Back', musMain: 'Main muscles', musAlso: 'Also works', noMessage: 'No message', t_plan: 'Floor plan',
     planHint: 'Click a machine to see it. Drag it to move it: the plan is saved for the whole team. “Add a machine” places a new one, real or just to test whether it fits.',
     planAdd: 'Add a machine', pa_proj: 'Just testing', pa_real: 'Bought it', paModeL: 'What kind of addition', pa_projD: 'A what-if: it only shows on this plan, so you can see whether it fits before buying.', pa_realD: 'A real machine: it gets its QR code and shows up everywhere in the app.',
@@ -164,7 +167,10 @@ const I18N = {
     waitTitle: 'Machines où l’on attend', waitHoursTitle: 'Quand on attend', waitNote: 'Appuis sur « J’ai dû attendre » sur la page machine, au plus un par téléphone, par machine et par heure.', waitNone: 'Aucune attente signalée pour l’instant.', waitPeak: 'Pic : {h}', waitHourTip: '{h} : {n} attentes', waits30: 'Attentes 30 j',
     cvTitle: 'Coût des réparations vs avis des membres', cvX: 'Avis des membres : j’aime − pas fan + 2 × attentes', cvY: 'Réparations, CHF', q_replace: 'À remplacer ?', q_worth: 'Vaut le coût', q_star: 'Star', q_low: 'Peu d’intérêt',
     cvTip: '{m} : {c} de réparations · avis {v} ({l} j’aime, {d} pas fan, {w} attentes)', cvInsight: '{m} a coûté {c} en réparations, mais les membres l’apprécient moins que la plupart des machines du groupe « {cat} ». Un remplacement est à envisager.', cvNone: 'Pas encore de machine de ce type.', cvAllGood: 'Aucune machine de ce groupe n’est à la fois coûteuse et peu appréciée.',
-    cvNote: 'L’avis des membres n’est pas l’utilisation : il compare ce que les membres aiment et attendent avec les autres machines du même type. Les lignes pointillées sont les médianes du groupe.', cvCats: 'Type de machine',
+    cvNote: 'L’avis des membres n’est pas l’utilisation : il compare ce que les membres ont aimé et attendu sur les 12 derniers mois avec les autres machines du même type. Les lignes pointillées sont les médianes du groupe.', cvCats: 'Type de machine',
+    cvFew: 'Trop peu de machines de ce type pour les comparer équitablement ({n} nécessaires). Les points montrent chaque machine ; survolez-les pour le détail.',
+    cvNoteOld: 'L’avis des membres n’est pas l’utilisation. Tant que supabase/add_waits.sql n’a pas été exécuté, les j’aime comptent depuis le début et les attentes seulement sur 30 jours.',
+    waitsOff: 'Les données d’attente sont désactivées : exécutez une fois supabase/add_waits.sql dans l’éditeur SQL de Supabase.', waitBroken: 'Hors service',
     howTitle: 'Comment l’utiliser', howDemo: 'Animation du mouvement', bodyFront: 'Avant', bodyBack: 'Arrière', musMain: 'Muscles principaux', musAlso: 'Travaille aussi', noMessage: 'Sans message', t_plan: 'Plan',
     planHint: 'Cliquez sur une machine pour la voir. Glissez-la pour la déplacer : le plan est enregistré pour toute l’équipe. « Ajouter une machine » en place une nouvelle, réelle ou juste pour voir si elle rentre.',
     planAdd: 'Ajouter une machine', pa_proj: 'Simulation', pa_real: 'Achetée', paModeL: 'Type d’ajout', pa_projD: 'Un projet : il n’apparaît que sur ce plan, pour voir si la machine rentre avant de l’acheter.', pa_realD: 'Une vraie machine : elle reçoit son QR code et apparaît partout dans l’app.',
@@ -244,7 +250,7 @@ const TYPE_IC = { broken: I.power, part: I.nut, dirty: I.drop, other: I.dots };
 const LOGO = '<svg class="logo" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect class="bg" width="32" height="32" rx="8"/><g fill="none" stroke="#fff" stroke-width="2.2"><rect x="7" y="7" width="8" height="8" rx="1.5"/><rect x="18" y="18" width="7" height="7" rx="1.5"/></g><g fill="#fff"><rect x="18" y="7" width="7" height="3" rx="1"/><rect x="18" y="12" width="3.5" height="3" rx="1"/><rect x="7" y="18" width="3" height="7" rx="1"/><rect x="12" y="18" width="3" height="3.5" rx="1"/></g></svg>';
 
 /* ---------- data ---------- */
-const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [], waits30: {}, waitHours: Array(24).fill(0) };
+const D = { rooms: [], machines: [], reports: [], suggestions: [], sugScore: {}, myVote: {}, mScore: {}, myRating: {}, scans30: {}, recentRatings: [], waits30: {}, waitHours: Array(24).fill(0), waitsMissing: false, value12: null };
 const ui = { boot: true, bootErr: '', homeTab: 'top', reportOpen: false, reportType: null, sent: null, suggestOpen: false, sugKind: 'equipment',
   repFilter: 'todo', repQuery: '', modal: null, formErr: '', loginErr: '', busy: false, resetArm: false, openSuggestOnHome: false, sugEdit: null, sugEditStatus: null, howOpen: false, planRoom: null, planMode: 'machines', planSel: null, planResetArm: false, dragging: false, qrSel: null };
 const L = (o) => (o && typeof o === 'object' ? o[lang] : o || null);
@@ -281,6 +287,8 @@ function seedWaits() {
     return { machine_id, device_id: `seed-w-${i}`, created_at: t.toISOString() };
   });
 }
+// Supabase/PostgREST answer when a table or view doesn't exist yet
+const tableMissing = (e) => /PGRST205|42P01|does not exist|schema cache/i.test(`${(e && e.code) || ''} ${(e && e.message) || ''}`);
 function waitStats(rows) { // rows: [{ machine_id, hour, n }] for the last 30 days
   D.waits30 = {}; D.waitHours = Array(24).fill(0);
   for (const x of rows) { D.waits30[x.machine_id] = (D.waits30[x.machine_id] || 0) + x.n; D.waitHours[x.hour] += x.n; }
@@ -296,6 +304,10 @@ function derive(st) {
   const wr = {};
   for (const w of st.waits || []) if (ms(w.created_at) >= cut) { const h = new Date(w.created_at).getHours(), k = w.machine_id + '|' + h; (wr[k] || (wr[k] = { machine_id: w.machine_id, hour: h, n: 0 })).n++; }
   waitStats(Object.values(wr));
+  const y = Date.now() - 365 * DAY; D.value12 = {}; D.waitsMissing = false;
+  const v12 = (id) => D.value12[id] || (D.value12[id] = { likes: 0, dislikes: 0, waits: 0 });
+  for (const r of st.ratings) if (!r.created_at || ms(r.created_at) >= y) r.value > 0 ? v12(r.machine_id).likes++ : v12(r.machine_id).dislikes++;
+  for (const w of st.waits || []) if (ms(w.created_at) >= y) v12(w.machine_id).waits++;
   D.recentRatings = [...st.ratings].sort((a, b) => ms(b.created_at) - ms(a.created_at)).slice(0, 15);
   D.layout = { ...(st.layout || {}) };
   D.planned = [...(st.planned || [])];
@@ -385,7 +397,9 @@ const Live = {
   async refresh() {
     const sb = this.sb;
     const staffOnly = (table, cols) => (this.admin ? this.sb.from(table).select(cols).then((r) => (r.error ? [] : r.data || []), () => []) : Promise.resolve([]));
-    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws] = await Promise.all([
+    // Like staffOnly, but also says whether the table is missing (supabase/add_waits.sql not run yet)
+    const probe = (table, cols) => (this.admin ? this.sb.from(table).select(cols).then((r) => (r.error ? { rows: [], missing: tableMissing(r.error) } : { rows: r.data || [], missing: false }), () => ({ rows: [], missing: false })) : Promise.resolve({ rows: [], missing: false }));
+    const [rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws, mv] = await Promise.all([
       this.q(sb.from('rooms').select('*').order('name')),
       this.q(sb.from('machines').select('*').order('id')),
       this.q(sb.from('reports').select('*').order('created_at', { ascending: false }).limit(1000)),
@@ -398,13 +412,16 @@ const Live = {
       this.q(sb.from('ratings').select('machine_id,value,created_at').order('created_at', { ascending: false }).limit(15)),
       staffOnly('machine_layout', 'machine_id,x,y,rot'),
       staffOnly('planned_machines', 'id,room_id,kind,name,x,y,rot,created_at'),
-      staffOnly('wait_stats', 'machine_id,hour,n'), // empty until supabase/add_waits.sql has been run
+      probe('wait_stats', 'machine_id,hour,n'), // missing until supabase/add_waits.sql has been run
+      probe('machine_value_12m', 'machine_id,likes,dislikes,waits'),
     ]);
     lastSync = Date.now();
-    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws]);
+    const sig = JSON.stringify([rooms, machines, reports, suggestions, ss, msc, sc, myV, myR, recent, lay, plan, ws, mv]);
     if (sig === this.sig) return false;
     this.sig = sig;
-    waitStats(ws.map((x) => ({ machine_id: x.machine_id, hour: +x.hour || 0, n: +x.n || 0 })));
+    waitStats(ws.rows.map((x) => ({ machine_id: x.machine_id, hour: +x.hour || 0, n: +x.n || 0 })));
+    D.waitsMissing = ws.missing;
+    D.value12 = mv.missing || !this.admin ? null : Object.fromEntries(mv.rows.map((x) => [x.machine_id, { likes: +x.likes || 0, dislikes: +x.dislikes || 0, waits: +x.waits || 0 }]));
     Object.assign(D, { rooms, machines, reports, suggestions, recentRatings: recent,
       sugScore: Object.fromEntries(ss.map((x) => [x.suggestion_id, { up: +x.up || 0, down: +x.down || 0 }])),
       mScore: Object.fromEntries(msc.map((x) => [x.machine_id, { likes: +x.likes || 0, dislikes: +x.dislikes || 0 }])),
@@ -453,7 +470,9 @@ const Live = {
   async logScan(id) { await this.q(this.sb.from('scans').insert({ machine_id: id })); },
   async addWait(id) {
     const { error } = await this.sb.from('waits').insert({ machine_id: id, device_id: DEVICE });
-    if (error && !/already/i.test(error.message || '')) throw new Error(error.message); // "already" = this phone tapped in the last hour
+    // "already" = this phone tapped in the last hour. A missing table (SQL not run yet) is ignored too:
+    // the member still sees "Noted", and the dashboard shows staff a reminder to run supabase/add_waits.sql.
+    if (error && !/already/i.test(error.message || '') && !tableMissing(error)) throw new Error(error.message);
   },
   async upd(table, id, p) { const d = await this.q(this.sb.from(table).update(p).eq('id', id).select('id')); if (!d || !d.length) throw new Error(t('notAllowed')); },
   updateReport(id, p) { return this.upd('reports', id, p); },
@@ -937,7 +956,7 @@ function viewMachine(id) {
   const head = `<header class="top">${brand('#home')}${langToggle()}</header>`;
   if (!m) return `${head}<main class="wrap"><section class="plate"><h1>${T('unknownMachine')}</h1><p class="muted">${T('unknownSub')}</p><a class="btn" href="#home">${I.back}${T('backHome')}</a></section></main>`;
   const room = roomById(m.room_id), st = machineState(id);
-  const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, waited = waitedRecently(id);
+  const sc = D.mScore[id] || { likes: 0, dislikes: 0 }, my = D.myRating[id] || 0, waited = waitedRecently(id), down = st === 'down';
   const svg = SKETCH ? SKETCH.svgFor(m) : '', nOpen = openReps(id).length, guide = !!howGuide(m);
   const hero = svg
     ? `<div class="mhero${heroAnim ? ' scan' : ''}${st === 'down' ? ' down' : ''}" aria-hidden="true">${svg}<i class="vf"></i>${st === 'down' ? `<div class="tape">${Array(5).fill(T('mst_down')).join(' &nbsp;·&nbsp; ')}</div>` : ''}</div>`
@@ -955,7 +974,9 @@ function viewMachine(id) {
       <div class="quick-btns">
         <button type="button" class="btn qbtn like${my === 1 ? ' on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="1" aria-pressed="${my === 1}">${I.thumbUp}<span>${T('like')}</span><b>${num(sc.likes)}</b></button>
         <button type="button" class="btn qbtn dis${my === -1 ? ' on' : ''}" data-act="rate" data-id="${esc(id)}" data-v="-1" aria-pressed="${my === -1}">${I.thumbDown}<span>${T('dislike')}</span><b>${num(sc.dislikes)}</b></button>
-        <button type="button" class="btn qbtn wait${waited ? ' on' : ''}" data-act="wait" data-id="${esc(id)}" aria-pressed="${waited}">${waited ? I.check : I.clock}<span>${T(waited ? 'waitDone' : 'waitBtn')}</span><b aria-hidden="true">&nbsp;</b></button>
+        ${down // out of order: a wait here isn't demand, so the button is off until the repair is done
+          ? `<button type="button" class="btn qbtn wait off" disabled>${I.clock}<span>${T('waitBroken')}</span><b aria-hidden="true">&nbsp;</b></button>`
+          : `<button type="button" class="btn qbtn wait${waited ? ' on' : ''}" data-act="wait" data-id="${esc(id)}" aria-pressed="${waited}">${waited ? I.check : I.clock}<span>${T(waited ? 'waitDone' : 'waitBtn')}</span><b aria-hidden="true">&nbsp;</b></button>`}
       </div>
     </section>
     <section class="acts3">
@@ -1173,22 +1194,26 @@ function scanBars() {
 }
 // Repair cost (12 months) against member value, one machine type at a time.
 // Value = likes − dislikes + 2 × waits (30 days). Medians split the four corners.
+const CV_MIN = 5;
 const median = (a) => { const b = [...a].sort((x, y) => x - y), h = b.length >> 1; return b.length ? (b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2) : 0; };
 function costValue(k) {
   const cats = ['cardio', 'strength', 'free'].filter((c) => D.machines.some((m) => m.category === c));
   const cat = cats.includes(ui.cvCat) ? ui.cvCat : cats[0];
   const tabs = `<div class="tabs" role="tablist" aria-label="${T('cvCats')}">${cats.map((c) => `<button type="button" role="tab" aria-selected="${c === cat}" data-act="cvCat" data-v="${c}">${T('cat_' + c)}</button>`).join('')}</div>`;
+  // Likes, dislikes and waits over the same 12 months as repair costs (older databases: likes since the start, waits 30 days)
   const pts = D.machines.filter((m) => m.category === cat).map((m) => {
-    const sc = D.mScore[m.id] || { likes: 0, dislikes: 0 }, w = D.waits30[m.id] || 0, c = k.byM[m.id];
-    return { m, l: sc.likes, d: sc.dislikes, w, v: sc.likes - sc.dislikes + 2 * w, cost: c ? c.cost : 0 };
+    const v = D.value12 ? D.value12[m.id] || { likes: 0, dislikes: 0, waits: 0 } : { ...(D.mScore[m.id] || { likes: 0, dislikes: 0 }), waits: D.waits30[m.id] || 0 };
+    const c = k.byM[m.id];
+    return { m, l: v.likes, d: v.dislikes, w: v.waits, v: v.likes - v.dislikes + 2 * v.waits, cost: c ? c.cost : 0 };
   });
+  const few = pts.length < CV_MIN; // too few machines of this type to call one "low" fairly
   if (!pts.length) return tabs + `<p class="empty">${T('cvNone')}</p>`;
   const mv = median(pts.map((p) => p.v)), mc = median(pts.map((p) => p.cost));
   let x0 = Math.min(...pts.map((p) => p.v)), x1 = Math.max(...pts.map((p) => p.v));
   const pad = Math.max(4, (x1 - x0) * 0.12); x0 -= pad; x1 += pad;
   const top = niceMax(Math.max(100, ...pts.map((p) => p.cost)) * 1.15); // headroom so no dot sits on the top edge
   const X = (v) => ((100 * (v - x0)) / (x1 - x0)).toFixed(2), Y = (c) => ((100 * c) / top).toFixed(2);
-  const bad = pts.filter((p) => p.cost > 0 && p.cost > mc && p.v < mv).sort((a, b) => b.cost - a.cost);
+  const bad = few ? [] : pts.filter((p) => p.cost > 0 && p.cost > mc && p.v < mv).sort((a, b) => b.cost - a.cost);
   const dot = (p) => { const tip = t('cvTip', { m: p.m.name, c: chf(p.cost), v: p.v, l: p.l, d: p.d, w: p.w }), hot = bad.includes(p);
     return `<button type="button" class="cv-pt${hot ? ' hot' : ''}" style="left:${X(p.v)}%;bottom:${Y(p.cost)}%" data-tip="${esc(tip)}" aria-label="${esc(tip)}"><i></i>${hot ? `<span class="cv-lab${+X(p.v) > 70 ? ' left' : ''}">${esc(p.m.name)}</span>` : ''}</button>`; };
   return `${tabs}
@@ -1196,18 +1221,20 @@ function costValue(k) {
     <div class="cv-y" aria-hidden="true"><span style="bottom:100%">${chf(top)}</span><span style="bottom:50%">${chf(top / 2)}</span><span style="bottom:0">0</span></div>
     <div class="cv-plot">
       <span class="gl" style="top:0"></span><span class="gl" style="top:50%"></span>
-      <span class="cv-med v" style="left:${X(mv)}%"></span><span class="cv-med h" style="bottom:${Y(mc)}%"></span>
-      <span class="cv-q tl">${T('q_replace')}</span><span class="cv-q tr">${T('q_worth')}</span><span class="cv-q bl">${T('q_low')}</span><span class="cv-q br">${T('q_star')}</span>
+      ${few ? '' : `<span class="cv-med v" style="left:${X(mv)}%"></span><span class="cv-med h" style="bottom:${Y(mc)}%"></span>
+      <span class="cv-q tl">${T('q_replace')}</span><span class="cv-q tr">${T('q_worth')}</span><span class="cv-q bl">${T('q_low')}</span><span class="cv-q br">${T('q_star')}</span>`}
       ${pts.map(dot).join('')}
     </div>
     <div class="cv-x muted small">${T('cvX')} →</div>
     <div class="cv-yt muted small">${T('cvY')} ↑</div>
   </div>
-  ${bad.length ? bad.slice(0, 2).map((p) => `<p class="insight">${I.alert}<span>${esc(t('cvInsight', { m: p.m.name, c: chf(p.cost), cat: T('cat_' + cat) }))}</span></p>`).join('') : `<p class="muted small note">${T('cvAllGood')}</p>`}
-  <p class="muted small note">${T('cvNote')}</p>`;
+  ${few ? `<p class="insight">${I.alert}<span>${t('cvFew', { n: CV_MIN })}</span></p>` : bad.length ? bad.slice(0, 2).map((p) => `<p class="insight">${I.alert}<span>${esc(t('cvInsight', { m: p.m.name, c: chf(p.cost), cat: T('cat_' + cat) }))}</span></p>`).join('') : `<p class="muted small note">${T('cvAllGood')}</p>`}
+  <p class="muted small note">${T(D.value12 ? 'cvNote' : 'cvNoteOld')}</p>`;
 }
 // "I had to wait" taps: which machines, and at what time of day
+const waitsOff = () => `<p class="insight">${I.alert}<span>${T('waitsOff')}</span></p>`;
 function waitBars() {
+  if (D.waitsMissing) return waitsOff();
   const rows = D.machines.map((m) => [m, D.waits30[m.id] || 0]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   if (!rows.length) return `<p class="empty">${T('waitNone')}</p>`;
   const max = rows[0][1];
@@ -1215,6 +1242,7 @@ function waitBars() {
     <p class="muted small note">${T('waitNote')}</p>`;
 }
 function waitHourCols() {
+  if (D.waitsMissing) return waitsOff();
   const hh = D.waitHours, total = hh.reduce((a, b) => a + b, 0);
   if (!total) return `<p class="empty">${T('waitNone')}</p>`;
   const from = 5, to = 23, hours = [];
@@ -1490,7 +1518,7 @@ async function doRate(id, v) {
 }
 // "I had to wait": one tap, remembered on this phone for an hour (the database refuses repeats too)
 async function doWait(id) {
-  if (waitedRecently(id)) return;
+  if (waitedRecently(id) || machineState(id) === 'down') return;
   LS.set('rs-wait-' + id, String(Date.now())); render();
   toast(T('waitToast'));
   try { await api.addWait(id); } catch (e) { LS.del('rs-wait-' + id); toast(T('netErr'), 'err'); render(); }

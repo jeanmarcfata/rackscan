@@ -35,13 +35,21 @@ create or replace view public.wait_stats with (security_invoker = on) as
   select machine_id, extract(hour from created_at at time zone 'Europe/Zurich')::int as hour, count(*) as n
   from public.waits where created_at > now() - interval '30 days' group by 1, 2;
 
+-- Member value per machine over 12 months (same period as repair costs): likes, dislikes, waits
+create or replace view public.machine_value_12m with (security_invoker = on) as
+  select m.id as machine_id,
+    (select count(*) from public.ratings r where r.machine_id = m.id and r.value = 1 and r.created_at > now() - interval '365 days') as likes,
+    (select count(*) from public.ratings r where r.machine_id = m.id and r.value = -1 and r.created_at > now() - interval '365 days') as dislikes,
+    (select count(*) from public.waits w where w.machine_id = m.id and w.created_at > now() - interval '365 days') as waits
+  from public.machines m;
+
 alter table public.waits enable row level security;
 drop policy if exists "waits: add" on public.waits;
 create policy "waits: add" on public.waits for insert to anon, authenticated with check (true);
 drop policy if exists "waits: staff read" on public.waits;
 create policy "waits: staff read" on public.waits for select to authenticated using (public.is_admin());
 grant insert on public.waits to anon, authenticated;
-grant select on public.waits, public.wait_stats to authenticated;
-revoke select on public.waits, public.wait_stats from anon;
+grant select on public.waits, public.wait_stats, public.machine_value_12m to authenticated;
+revoke select on public.waits, public.wait_stats, public.machine_value_12m from anon;
 
 commit;
